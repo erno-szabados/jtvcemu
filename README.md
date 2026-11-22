@@ -84,6 +84,8 @@ ant test
 
 The run takes a few minutes and prints one line per ZEXDOC group. To use a different binary, pass `-Dzexdoc.com=/path/to/zexdoc.com`.
 
+Known gap: the emulator does not implement all undocumented DD/FD-prefixed instructions (mainly ALU operations on B/C/D/E/A with IX/IY). ZEXDOC does not exercise them, so `ant test` passes without covering them. Programs that use these opcodes will halt the emulator.
+
 ## Project Structure
 
 - `emulator/tvc/` — Main emulator source code, including hardware emulation (e.g., Z80 CPU, MC6845 CRTC)
