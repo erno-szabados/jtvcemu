@@ -37,6 +37,7 @@
   </target>
   <target name="test" depends="test-compile">
     <java classname="org.junit.runner.JUnitCore" fork="true" failonerror="true" dir="${basedir}">
+      <arg value="emulator.tvc.MC6845Test"/>
       <arg value="emulator.tvc.Z80ExerciserTest"/>
       <sysproperty key="zexdoc.com" file="${zexdoc.com}"/>
       <classpath>
