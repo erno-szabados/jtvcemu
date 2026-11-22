@@ -1,0 +1,151 @@
+@startuml 01-class-diagram
+!pragma layout smetana
+title JTVCEmu - Core class diagram
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam linetype ortho
+
+package "UI (Swing / AWT)" {
+  class Main {
+    + {static} main(String[])
+  }
+  class GUI {
+    + tvc : TVC
+    + screen : Screen
+    + z80 : Z80
+    + mem : Memory
+    + GUI()
+  }
+  class MenuController {
+    + actionPerformed(ActionEvent)
+    + itemStateChanged(ItemEvent)
+  }
+  class KeyboardListener {
+    + keyPressed(KeyEvent)
+    + keyReleased(KeyEvent)
+  }
+}
+
+package "Emulator core" {
+  class TVC <<Runnable>> {
+    - running : boolean
+    + SoundINT : boolean
+    + ColdReset : boolean
+    + WarmReset : boolean
+    + start()
+    + stop()
+    + run()
+    + shutdown()
+  }
+  class Z80 {
+    + t : long
+    + run() : boolean
+    + interrupt()
+    + reset()
+    - memory : Memory
+    - port : Port
+  }
+  class Port {
+    + setPort(int num, int value)
+    + getPort(int num) : int
+  }
+  class Memory {
+    + getByte(int) : int
+    + setByte(int, int)
+    + getWord(int) : int
+    + setWord(int, int)
+    + setPages(int)
+    + getPageByName(String) : Page
+  }
+  class "Memory.Page" as Page {
+    - mem : int[]
+    - rom : boolean
+    + get(int) : int
+    + set(int, int)
+  }
+  class SDcartridge {
+    + SD_Card0 : SDcard
+    + SD_Card1 : SDcard
+    + OpenDiskImage(String, int, int)
+  }
+  class SDcard {
+    + OpenDiskImage(String, int)
+    + Send(byte)
+  }
+  class Screen <<JPanel>> {
+    + run(int cycles_320ns) : boolean
+    + setBorderRegister(int)
+    + setModeRegister(int)
+    + setPaletteRegister(int, int)
+  }
+  class MC6845 {
+    + run()
+    + writeAddress(int)
+    + writeReg(int)
+    + readReg() : int
+  }
+  class Sound {
+    + run(int cycles_320ns) : boolean
+    + setAmp(int)
+    + setPitchHigh(int)
+    + setPitchLow(int)
+  }
+  class Keyboard {
+    + setMatrix(int keyCode, boolean pressed)
+    + getMatrixAt(int) : int
+  }
+  class FileIO {
+    + loadRomSet() : boolean
+    + loadBinary(...)
+    + saveBinary(...)
+    + loadCAS(String)
+  }
+}
+
+package "Support" {
+  class Log <<singleton>> {
+    + {static} getInstance() : Log
+    + write(String)
+  }
+}
+
+Main --> GUI : creates
+GUI *-- TVC : owns
+GUI *-- MenuController
+GUI --> KeyboardListener
+MenuController ..> GUI : controls via gui.tvc
+KeyboardListener --> Keyboard
+
+TVC *-- Z80
+TVC *-- Memory
+TVC *-- Port
+TVC *-- Screen
+TVC *-- Sound
+TVC *-- Keyboard
+TVC *-- FileIO
+
+Z80 --> Memory : memory access
+Z80 --> Port : IN / OUT
+
+Port --> Memory : paging (port 0x02)
+Port --> Screen : video, border, palette, CRTC
+Port --> Sound : sound control
+Port --> Keyboard : key matrix
+
+Screen *-- MC6845
+Screen ..> Memory : reads VID page
+
+Memory *-- Page : SYS, EXT, VID, U0-U3
+Memory *-- SDcartridge : CART
+SDcartridge --|> Page
+SDcartridge *-- SDcard : SD_Card0, SD_Card1
+
+FileIO --> Memory : loads ROM / binaries
+
+TVC ..> Log
+Z80 ..> Log
+Port ..> Log
+FileIO ..> Log
+
+@enduml

@@ -3,11 +3,49 @@
   <property name="src" location="."/>
   <property name="dist" location="dist"/>
   <property name="build" location="build"/>
+  <property name="test.src" location="test"/>
+  <property name="test.build" location="${build}/test"/>
+  <property name="lib" location="lib"/>
+  <property name="junit.jar" location="${lib}/junit-4.13.2.jar"/>
+  <property name="hamcrest.jar" location="${lib}/hamcrest-core-1.3.jar"/>
+  <property name="zexdoc.com" location="${lib}/zexdoc.com"/>
   <target name="init">
     <mkdir dir="${build}"/>
   </target>
   <target name="compile" depends="init">
-  <javac srcdir="${src}" destdir="build" />
+  <javac srcdir="${src}" destdir="build" encoding="ISO-8859-2" excludes="test/**" />
+  </target>
+  <target name="test-compile" depends="compile">
+    <fail message="JUnit jars missing in ${lib}; see README.">
+      <condition>
+        <not>
+          <and>
+            <available file="${junit.jar}"/>
+            <available file="${hamcrest.jar}"/>
+          </and>
+        </not>
+      </condition>
+    </fail>
+    <mkdir dir="${test.build}"/>
+    <javac srcdir="${test.src}" destdir="${test.build}" encoding="ISO-8859-2" release="8">
+      <classpath>
+        <pathelement location="${build}"/>
+        <pathelement location="${junit.jar}"/>
+        <pathelement location="${hamcrest.jar}"/>
+      </classpath>
+    </javac>
+  </target>
+  <target name="test" depends="test-compile">
+    <java classname="org.junit.runner.JUnitCore" fork="true" failonerror="true" dir="${basedir}">
+      <arg value="emulator.tvc.Z80ExerciserTest"/>
+      <sysproperty key="zexdoc.com" file="${zexdoc.com}"/>
+      <classpath>
+        <pathelement location="${build}"/>
+        <pathelement location="${test.build}"/>
+        <pathelement location="${junit.jar}"/>
+        <pathelement location="${hamcrest.jar}"/>
+      </classpath>
+    </java>
   </target>
   <target name="dist" depends="compile">
     <mkdir dir="${dist}"/>

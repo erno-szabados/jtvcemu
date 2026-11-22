@@ -1,0 +1,52 @@
+@startuml 02-startup-sequence
+title JTVCEmu - Startup sequence
+
+actor User
+participant "Main" as Main
+participant "Log" as Log
+participant "GUI" as GUI
+participant "MenuController" as MC
+participant "TVC" as TVC
+participant "Keyboard" as KB
+participant "Memory" as Mem
+participant "Screen" as Scr
+participant "Sound" as Snd
+participant "FileIO" as FIO
+participant "KeyboardListener" as KL
+participant "Port" as Port
+participant "Z80" as Z80
+
+User -> Main : java emulator.tvc.Main
+Main -> Log : getInstance()
+Main -> Log : open()
+Main -> GUI : new GUI()
+GUI -> TVC : new TVC(this)
+TVC -> Log : write("started")
+TVC -> KB : new Keyboard()
+TVC -> Mem : new Memory()
+note right of Mem
+  Creates SYS, EXT, VID, U0-U3 pages
+  and CART (SDcartridge with 2 SDcards)
+end note
+TVC -> Scr : new Screen(this, memory)
+Scr -> Scr : new MC6845()
+TVC -> Snd : new Sound()
+TVC -> FIO : new FileIO(memory)
+TVC -> KL : new KeyboardListener(keyboard, gui)
+TVC -> Port : new Port(keyboard, memory, screen, sound)
+TVC -> Z80 : new Z80(memory, port)
+TVC -> FIO : loadRomSet()
+FIO -> Mem : load ROM images into SYS, EXT and CART
+GUI -> GUI : initialize() (frames, menus)
+GUI -> MC : new MenuController(this)
+GUI -> TVC : start()
+activate TVC
+TVC -> TVC : new Thread(this).start()
+TVC --> GUI : returns
+deactivate TVC
+note over TVC
+  Emulation loop runs on its own thread
+  (see 03-emulation-loop-sequence)
+end note
+
+@enduml

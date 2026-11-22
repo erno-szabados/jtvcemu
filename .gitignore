@@ -1,4 +1,5 @@
-/build/emulator/tvc/
+/build/
+/lib/
 /dist/
 /nbproject/
 /tvc.log

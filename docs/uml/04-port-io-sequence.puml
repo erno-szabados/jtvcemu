@@ -1,0 +1,57 @@
+@startuml 04-port-io-sequence
+title JTVCEmu - Z80 port I/O (OUT / IN)
+
+participant "Z80" as Z80
+participant "Memory" as Mem
+participant "Port" as Port
+participant "Memory (paging)" as Pg
+participant "Screen" as Scr
+participant "MC6845" as CRTC
+participant "Sound" as Snd
+participant "Keyboard" as KB
+
+== OUT (n),A : write a port ==
+
+Z80 -> Mem : getByte(PC+1)  [port number n]
+Z80 -> Port : setPort(n, A)
+alt n = 0x00 (border)
+  Port -> Scr : setBorderRegister(value)
+else n = 0x02 (paging)
+  Port -> Pg : setPages(value)  [bank 0 = SYS / CART / U0 / U3 from bits 3-4]
+else n = 0x04 / 0x05 (sound pitch)
+  Port -> Snd : setPitchLow / setPitchHigh
+else n = 0x06 (mode + amplitude)
+  Port -> Scr : setModeRegister(value & 0x3)
+  Port -> Snd : setAmp(value)
+else n = 0x07 (interrupt ack)
+  Port -> Scr : clearCursorInt()
+else n = 0x60-0x6F (palette)
+  Port -> Scr : setPaletteRegister(n & 3, value)
+else n = 0x70-0x7F (CRTC)
+  Port -> CRTC : writeAddress(value)  [even ports]
+  Port -> CRTC : writeReg(value)      [odd ports]
+else other
+  Port -> Port : port_out[n] = value
+end
+
+== IN A,(n) : read a port ==
+
+Z80 -> Port : getPort(n)
+alt n = 0x58 / 0x5C (keyboard matrix)
+  Port -> KB : getMatrixAt(port_out[0x03] & 0x0F)
+else n = 0x59 / 0x5D (status)
+  Port -> Scr : getCursorInt() | getColorKillEnable()
+else n = 0x70-0x7F (CRTC)
+  Port -> CRTC : readAddress() / readReg()
+else other
+  Port -> Port : default branch of getPort
+end
+Port --> Z80 : value
+Z80 -> Z80 : A = value
+
+note over Port
+  Port 0x03 (keyboard row / card select) is stored in port_out
+  and later used as the row selector for IN 0x58/0x5C.
+end note
+
+@enduml

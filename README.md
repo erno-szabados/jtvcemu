@@ -65,6 +65,25 @@ java -jar tvc.jar
 
 Replace `bin` with your actual build output directory if different.
 
+### Testing
+
+The Z80 CPU is tested with the ZEXDOC instruction exerciser, run on the emulated CPU through JUnit 4. Setup, once:
+
+```sh
+mkdir -p lib
+curl -L -o lib/junit-4.13.2.jar https://repo1.maven.org/maven2/junit/junit/4.13.2/junit-4.13.2.jar
+curl -L -o lib/hamcrest-core-1.3.jar https://repo1.maven.org/maven2/org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3.jar
+curl -L -o lib/zexdoc.com https://raw.githubusercontent.com/agn453/ZEXALL/master/zexdoc.com
+```
+
+`zexdoc.com` is GPL-licensed, so it is kept out of the repository. Then run:
+
+```sh
+ant test
+```
+
+The run takes a few minutes and prints one line per ZEXDOC group. To use a different binary, pass `-Dzexdoc.com=/path/to/zexdoc.com`.
+
 ## Project Structure
 
 - `emulator/tvc/` — Main emulator source code, including hardware emulation (e.g., Z80 CPU, MC6845 CRTC)

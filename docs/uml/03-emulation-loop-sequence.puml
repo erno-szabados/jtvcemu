@@ -1,0 +1,65 @@
+@startuml 03-emulation-loop-sequence
+title JTVCEmu - Emulation loop (TVC.run)
+
+participant "GUI / MenuController\n(EDT)" as UI
+participant "TVC\n(emulation thread)" as TVC
+participant "Z80" as Z80
+participant "Memory" as Mem
+participant "Port" as Port
+participant "Screen" as Scr
+participant "MC6845" as CRTC
+participant "Sound" as Snd
+
+UI -> TVC : start()  [running = true, new Thread]
+activate TVC
+TVC -> Snd : Open()
+loop while running
+
+  opt ColdReset || WarmReset
+    TVC -> TVC : reset(cold)
+    TVC -> Port : setPort(2, 0)
+    TVC -> Scr : Reset()
+    TVC -> Snd : Reset()
+    TVC -> Z80 : reset()
+  end
+
+  TVC -> Z80 : t snapshot
+  opt screen.getCursorInt() == 0
+    TVC -> Z80 : interrupt()
+  end
+
+  TVC -> Z80 : run()  [execute one instruction]
+  activate Z80
+  Z80 -> Mem : getByte(PC) / getWord / setByte ...
+  opt IN / OUT instruction
+    Z80 -> Port : getPort(n) / setPort(n, value)
+  end
+  Z80 --> TVC : running flag
+  deactivate Z80
+
+  TVC -> Snd : run(mcycles)  [returns SoundINT]
+  TVC -> Scr : run(mcycles)  [returns screen_ready]
+  activate Scr
+  loop while DisplayCycles > 1  (one 640 ns character cycle per step)
+    Scr -> CRTC : run()
+    Scr -> Mem : read VID page (when DE active)
+  end
+  Scr --> TVC : screen_ready (frame boundary)
+  deactivate Scr
+
+  opt !AudioPlay && screen_ready
+    note over TVC
+      AudioPlay is a constant true (Sound.java),
+      so this throttle branch is currently inactive.
+    end note
+    TVC -> TVC : throttle: Thread.sleep(1..20 ms)\nbased on T-cycles at 3.125 MHz
+  end
+end
+
+TVC -> TVC : log statistics (elapsed, instructions, T cycles, frequency)
+TVC -> Snd : Close()
+deactivate TVC
+
+UI -> TVC : stop()  [running = false]
+
+@enduml
