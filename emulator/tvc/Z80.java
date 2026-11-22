@@ -1105,6 +1105,8 @@ public class Z80 {
             case 0xfd:
             case 0xdd: {
                 r16IND[2] = IND = (opcode == 0xdd) ? IX : IY;
+                p8[4] = IND.rh;
+                p8[5] = IND.rl;
                 opcode = memory.getByte(PC.r + 1);
                 R.r = (R.r & 0x80) | ((R.r + 1) & 0x7f);
                 switch (opcode) {
@@ -1159,14 +1161,34 @@ public class Z80 {
                         instDEC_IND();
                         break;
                     // LD p8,p8
+                    case 0x40:
+                    case 0x41:
+                    case 0x42:
+                    case 0x43:
                     case 0x44:
                     case 0x45:
+                    case 0x47:
+                    case 0x48:
+                    case 0x49:
+                    case 0x4a:
+                    case 0x4b:
                     case 0x4c:
                     case 0x4d:
+                    case 0x4f:
+                    case 0x50:
+                    case 0x51:
+                    case 0x52:
+                    case 0x53:
                     case 0x54:
                     case 0x55:
+                    case 0x57:
+                    case 0x58:
+                    case 0x59:
+                    case 0x5a:
+                    case 0x5b:
                     case 0x5c:
                     case 0x5d:
+                    case 0x5f:
                     case 0x60:
                     case 0x61:
                     case 0x62:
@@ -1181,8 +1203,13 @@ public class Z80 {
                     case 0x6c:
                     case 0x6d:
                     case 0x6f:
+                    case 0x78:
+                    case 0x79:
+                    case 0x7a:
+                    case 0x7b:
                     case 0x7c:
                     case 0x7d:
+                    case 0x7f:
                         instLD_p8_p8();
                         break;
                     // LD p8,n8
@@ -1265,6 +1292,10 @@ public class Z80 {
                         break;
                     case 0xb6:
                         instOR_iINDd();
+                        break;
+                    case 0xbc:
+                    case 0xbd:
+                        instCP_p8();
                         break;
                     case 0xbe:
                         instCP_iINDd();
@@ -1519,7 +1550,7 @@ public class Z80 {
     }
 
     public final void instLD_p8_n8() {
-        int n8 = memory.getByte(PC.r + 1);
+        int n8 = memory.getByte(PC.r + 2);
         Reg8 p1 = p8[(opcode & 0x38) >> 3];
         if (traceCPU >= TRC_ALL) {
             traceCPU(3, "LD    " + p1.name + "," + b2hds(n8));
@@ -3642,7 +3673,7 @@ public class Z80 {
         int addr = HL.get();
         int t = memory.getByte(addr);
         int q = t;
-        t = (t >> 4) | (ans << 4);
+        t = ((t >> 4) | (ans << 4)) & 0xff;
         ans = (ans & 0xf0) | (q & 0x0f);
         memory.setByte(addr, t);
         F.r = (F.r & SET_C) | PSZTable[ans];
