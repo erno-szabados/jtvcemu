@@ -15,6 +15,7 @@ public class Port {
     Screen screen;
     Sound  soundctrl;
     Keyboard keyboard;
+    public Debugger debugger;
     private Log log;
 
     public Port(Keyboard keyboard, Memory memory, Screen screen, Sound soundctrl) {
@@ -39,6 +40,9 @@ public class Port {
     public void setPort(int num, int p) {
         if (tracePort) {
             log.write("Port write: " + toHexString(num, 2) + " <== 0x" + toHexString(p, 2));
+        }
+        if (debugger != null) {
+            debugger.onPortWrite(num, p);
         }
         switch (num) {
             case 0x00:

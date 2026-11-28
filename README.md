@@ -65,6 +65,17 @@ java -jar tvc.jar
 
 Replace `bin` with your actual build output directory if different.
 
+### Debugging
+
+Breakpoints are set with system properties; values are hex, comma separated:
+
+```sh
+java -Dtvc.break=0xc261 -jar tvc.jar        # stop before executing at PC 0xC261
+java -Dtvc.portbreak=06&3c -jar tvc.jar     # stop only when a port 06 write sets bits 5-2 (amplitude)
+```
+
+When a breakpoint is hit, emulation stops and the registers, the PC, and the 16 bytes at PC are written to the log (`tvc.log`). A port breakpoint without a mask stops on any write to that port.
+
 ### Testing
 
 The Z80 CPU is tested with the ZEXDOC instruction exerciser, run on the emulated CPU through JUnit 4. Setup, once:

@@ -17,6 +17,7 @@ public class TVC implements Runnable {
     private FileIO fileIO;
     private Log log;
     private Sound soundhw;
+    private Debugger debugger;
     private static TVC instance = null;
     public boolean running;
     public boolean SoundINT;
@@ -72,6 +73,8 @@ public class TVC implements Runnable {
         screen.addFocusListener(keyblistener);
         port = new Port(keyboard, memory, screen, soundhw);
         // port.tracePORT = true;
+        debugger = new Debugger();
+        port.debugger = debugger;
         z80 = new Z80(memory, port);
         z80.traceCPU = 0;
         fileIO.loadRomSet();
@@ -115,7 +118,16 @@ public class TVC implements Runnable {
             if (screen.getCursorInt() == 0) {
                 z80.interrupt();
             }
+            if (debugger.isPCBreakpoint(z80.PC.r)) {
+                debugger.dump("PC breakpoint", z80, memory);
+                running = false;
+                continue;
+            }
             running = z80.run();
+            if (debugger.hasPortHit()) {
+                debugger.dump(debugger.getPortHitReason(), z80, memory);
+                running = false;
+            }
             instCount++;
             int mcycles = (int)(z80.t - t0);
             SoundINT = soundhw.run(mcycles);
