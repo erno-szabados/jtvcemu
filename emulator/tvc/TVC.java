@@ -41,6 +41,10 @@ public class TVC implements Runnable {
         return fileIO;
     }
 
+    public Sound getSound() {
+        return soundhw;
+    }
+
     public void start() {
         this.running = true;
         new Thread(this).start();

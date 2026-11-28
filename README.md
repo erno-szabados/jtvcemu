@@ -74,6 +74,16 @@ java -Dtvc.break=0xc261 -jar tvc.jar        # stop before executing at PC 0xC261
 java -Dtvc.portbreak=06&3c -jar tvc.jar     # stop only when a port 06 write sets bits 5-2 (amplitude)
 ```
 
+### Audio output device
+
+Select the output device, sampling rate and buffer length in the **Sound → Sound Settings...** menu. The settings are saved in the user preferences and applied immediately (or when emulation resumes after a pause).
+
+The `tvc.audio.mixer` system property overrides the saved device at startup. Pass the exact mixer name as shown in the device list:
+
+```
+java -Dtvc.audio.mixer="NVidia [plughw:1,3]" -jar tvc.jar
+```
+
 When a breakpoint is hit, emulation stops and the registers, the PC, and the 16 bytes at PC are written to the log (`tvc.log`). A port breakpoint without a mask stops on any write to that port.
 
 ### Testing

@@ -12,6 +12,8 @@ import java.awt.Dimension;
 import java.io.File;
 import java.io.IOException;
 import java.text.ParseException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
 import javax.swing.JComboBox;
@@ -90,6 +92,69 @@ public class MenuController implements ActionListener, ItemListener {
             gui.TraceButtonsEnable();
         } else if (GUI.ACTIONCOMMAND_ABOUT.equals(e.getActionCommand())) {
             actionCommandAbout();
+        } else if (GUI.ACTIONCOMMAND_SOUND_SETTINGS.equals(e.getActionCommand())) {
+            actionCommandSoundSettings();
+        }
+    }
+
+    private static int indexOf(int[] values, int value) {
+        for (int i = 0; i < values.length; i++) {
+            if (values[i] == value) {
+                return i;
+            }
+        }
+        return 0;
+    }
+
+    /**
+     * Creates a dialog to select the audio output device, sampling rate and buffer length.
+     */
+    private void actionCommandSoundSettings() {
+        final String defaultDevice = "Java default";
+        Sound sound = gui.tvc.getSound();
+        String current = sound.getMixerName();
+
+        List<String> deviceItems = new ArrayList<String>();
+        deviceItems.add(defaultDevice);
+        deviceItems.addAll(Sound.listOutputMixers());
+        // Keep a configured device that is currently not present, so the choice is not lost
+        if (current != null && !deviceItems.contains(current)) {
+            deviceItems.add(current);
+        }
+        JComboBox<String> deviceBox = new JComboBox<String>(deviceItems.toArray(new String[0]));
+        deviceBox.setSelectedItem(current == null ? defaultDevice : current);
+
+        String[] rateLabels = new String[Sound.RATE_OPTIONS.length];
+        for (int i = 0; i < rateLabels.length; i++) {
+            rateLabels[i] = Sound.RATE_OPTIONS[i] + " Hz";
+        }
+        JComboBox<String> rateBox = new JComboBox<String>(rateLabels);
+        rateBox.setSelectedIndex(indexOf(Sound.RATE_OPTIONS, sound.getSamplingRate()));
+
+        String[] bufferLabels = new String[Sound.BUFFER_MS_OPTIONS.length];
+        for (int i = 0; i < bufferLabels.length; i++) {
+            bufferLabels[i] = Sound.BUFFER_MS_OPTIONS[i] + " ms";
+        }
+        JComboBox<String> bufferBox = new JComboBox<String>(bufferLabels);
+        bufferBox.setSelectedIndex(indexOf(Sound.BUFFER_MS_OPTIONS, sound.getBufferMs()));
+
+        final JComponent[] inputs = {
+            new JLabel("Output device"),
+            deviceBox,
+            new JLabel("Sampling rate"),
+            rateBox,
+            new JLabel("Buffer length"),
+            bufferBox
+        };
+        int choice = JOptionPane.showConfirmDialog(gui.mainFrame, inputs, "Sound Settings",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        if (choice == JOptionPane.OK_OPTION) {
+            String device = (String) deviceBox.getSelectedItem();
+            String mixer = defaultDevice.equals(device) ? null : device;
+            int rate = Sound.RATE_OPTIONS[rateBox.getSelectedIndex()];
+            int bufferMs = Sound.BUFFER_MS_OPTIONS[bufferBox.getSelectedIndex()];
+            sound.applySettings(mixer, rate, bufferMs);
+            log.write("Sound settings: device=" + device + " rate=" + rate + " buffer=" + bufferMs + "ms");
         }
     }
 

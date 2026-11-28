@@ -51,6 +51,7 @@ public class GUI {
     public static final String ACTIONCOMMAND_FULLSCREEN = "ACTIONCOMMAND_FULLSCREEN";
     public static final String ACTIONCOMMAND_TRACE_ENABLE = "ACTIONCOMMAND_TRACE_ENABLE";
     public static final String ACTIONCOMMAND_ABOUT = "ACTIONCOMMAND_ABOUT";
+    public static final String ACTIONCOMMAND_SOUND_SETTINGS = "ACTIONCOMMAND_SOUND_SETTINGS";
     public JFrame mainFrame, fullFrame;
     public Button start, stop, trace;
     public BorderLayout layout;
@@ -155,6 +156,12 @@ public class GUI {
         itemFullScr.addActionListener(menuController);
         screenMenu.add(itemFullScr);
 
+        JMenu soundMenu = new JMenu("Sound");
+        JMenuItem itemSoundSettings = new JMenuItem("Sound Settings...");
+        itemSoundSettings.setActionCommand(ACTIONCOMMAND_SOUND_SETTINGS);
+        itemSoundSettings.addActionListener(menuController);
+        soundMenu.add(itemSoundSettings);
+
         JMenu traceMenu = new JMenu("Trace");
         itemEnableButtons = new JMenuItem("Enable buttons");
         traceMenu.add(itemEnableButtons);
@@ -170,6 +177,7 @@ public class GUI {
         menuBar.add(fileMenu);
         menuBar.add(screenMenu);
         menuBar.add(machineMenu);
+        menuBar.add(soundMenu);
         menuBar.add(traceMenu);
         menuBar.add(helpMenu);
 
