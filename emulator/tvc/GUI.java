@@ -23,6 +23,8 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import javax.swing.JFrame;
 import javax.swing.JCheckBoxMenuItem;
+import javax.swing.JLabel;
+import javax.swing.Timer;
 import javax.swing.JMenu;
 import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
@@ -68,6 +70,8 @@ public class GUI {
     private JMenuBar menuBar;
     private JMenuItem itemEnableButtons;
     private JPanel footer;
+    private JLabel tapeStatus;
+    private Timer tapeStatusTimer;
     private JToggleButton pauseButton;
     private JToggleButton traceButton;
     private boolean FullScreen;
@@ -200,6 +204,11 @@ public class GUI {
         menuBar.add(helpMenu);
 
         footer = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        tapeStatus = new JLabel();
+        footer.add(tapeStatus);
+        tapeStatusTimer = new Timer(250, e -> refreshTapeStatus());
+        tapeStatusTimer.start();
+        refreshTapeStatus();
         pauseButton = new JToggleButton("Pause");
         pauseButton.addItemListener(menuController);
         pauseButton.setActionCommand(ACTIONCOMMAND_PAUSE);
@@ -240,6 +249,28 @@ public class GUI {
         mainFrame.setSize(mainFrame.getPreferredSize());
         mainFrame.setVisible(true);
         FullScreen = false;
+    }
+
+    /** Shows the tape loaded flag, motor states and the tape counter (MM:SS of play position). */
+    private void refreshTapeStatus() {
+        Port port = tvc.getPort();
+        TapeInput tape = port.tape;
+        StringBuilder text = new StringBuilder();
+        if (tape != null) {
+            text.append("[T]");
+        }
+        if (port.isMotor1On()) {
+            text.append("[M1]");
+        }
+        if (port.isMotor2On()) {
+            text.append("[M2]");
+        }
+        long seconds = 0;
+        if (tape != null && port.cpu != null) {
+            seconds = tape.positionT(port.cpu.t) / TapeInput.CPU_HZ;
+        }
+        text.append(String.format(" [C:%02d:%02d]", seconds / 60, seconds % 60));
+        tapeStatus.setText(text.toString());
     }
 
     public void TraceButtonsEnable() {

@@ -20,12 +20,25 @@ public class Port {
     public TapeInput tape;
     /** CPU whose T-state counter times the tape signal. */
     public Z80 cpu;
-    private boolean motorOn;
+    private boolean motor1On;
+    private boolean motor2On;
     private Log log;
 
-    /** Starts or resumes tape playback if a cassette is inserted and the motor is running. */
+    public boolean isMotor1On() {
+        return motor1On;
+    }
+
+    public boolean isMotor2On() {
+        return motor2On;
+    }
+
+    private boolean motorOn() {
+        return motor1On || motor2On;
+    }
+
+    /** Starts or resumes tape playback if a cassette is inserted and a motor is running. */
     public void startTape() {
-        if (motorOn && tape != null && cpu != null) {
+        if (motorOn() && tape != null && cpu != null) {
             tape.start(cpu.t);
         }
     }
@@ -82,14 +95,14 @@ public class Port {
             case 0x05:
                 // Sound control
                 soundctrl.setPitchHigh(p);
-                // Tape motor (bits 6-7): playback runs while the motor is on and resumes from its position
-                // Tape motor (bits 6-7): playback runs while the motor is on and resumes from its position
-                boolean motor = (p & 0xC0) != 0;
-                boolean wasOn = motorOn;
-                motorOn = motor;
-                if (motor && !wasOn) {
+                // Tape motors (bits 6-7): playback runs while either motor is on and resumes from its position
+                boolean wasOn = motorOn();
+                motor1On = (p & 0x40) != 0;
+                motor2On = (p & 0x80) != 0;
+                boolean on = motorOn();
+                if (on && !wasOn) {
                     startTape();
-                } else if (!motor && wasOn) {
+                } else if (!on && wasOn) {
                     stopTape();
                 }
                 break;

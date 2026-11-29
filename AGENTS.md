@@ -32,5 +32,5 @@ Tape loading (open issues)
   loading. The load now completes without CRC errors (earlier System error 234 came from the
   motor-restart bug). The end state fills the screen with red vertical bars, probably a separate
   screen or program issue, not tape. No "ok" appears for autoloader programs.
-- TODO: implement a tape counter display in the UI status bar (tape position while loading).
-  Also tell the user when a reset leaves the tape position unchanged.
+- The footer status shows [T] (tape loaded), [M1]/[M2] (motor on) and [C:MM:SS] (tape position).
+- TODO: tell the user in the status bar when a reset leaves the tape position unchanged.

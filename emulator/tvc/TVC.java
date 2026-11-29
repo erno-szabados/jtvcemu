@@ -36,6 +36,10 @@ public class TVC implements Runnable {
         return z80;
     }
 
+    public Port getPort() {
+        return port;
+    }
+
     public Memory getMemory() {
         return memory;
     }

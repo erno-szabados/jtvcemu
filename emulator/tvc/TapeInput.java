@@ -46,6 +46,11 @@ public class TapeInput {
         running = false;
     }
 
+    /** Returns the play position in T-states at the given CPU T-state, counting only time spent running. */
+    public long positionT(long cpuT) {
+        return running ? playedT + cpuT - startT : playedT;
+    }
+
     /** Returns the tape-in level at the given CPU T-state. Silence while stopped and after the end. */
     public boolean levelAt(long cpuT) {
         if (!running) {
