@@ -91,6 +91,13 @@ public class MenuController implements ActionListener, ItemListener {
             actionCommandOpenSD(0);
         } else if (GUI.ACTIONCOMMAND_OPEN_SD1.equals(e.getActionCommand())) {
             actionCommandOpenSD(1);
+        } else if (e.getActionCommand().startsWith(GUI.ACTIONCOMMAND_MACHINE_PREFIX)) {
+            FileIO.Machine machine = FileIO.Machine.valueOf(
+                    e.getActionCommand().substring(GUI.ACTIONCOMMAND_MACHINE_PREFIX.length()));
+            if (gui.tvc.getFileIO().setMachine(machine)) {
+                log.write("Machine set to " + machine.label + "; cold reset to apply");
+                gui.tvc.ColdReset = true;
+            }
         } else if (GUI.ACTIONCOMMAND_VTDOS_CARTRIDGE.equals(e.getActionCommand())) {
             JCheckBoxMenuItem item = (JCheckBoxMenuItem) e.getSource();
             if (gui.tvc.getFileIO().setVtdosEnabled(item.isSelected())) {

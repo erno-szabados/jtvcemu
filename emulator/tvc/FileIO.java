@@ -22,8 +22,30 @@ public class FileIO {
     public static final String ROM_TVC12_D4BIN = "/rom/TVC12_D4.BIN";
     public static final String ROM_TVC12_D3BIN = "/rom/TVC12_D3.BIN";
     public static final String ROM_TVC12_D7BIN = "/rom/TVC12_D7.BIN";
+    public static final String ROM_TVC22_D4BIN = "/rom/TVC22_D4.64K";
+    public static final String ROM_TVC22_D6BIN = "/rom/TVC22_D6.64K";
+    public static final String ROM_TVC22_D7BIN = "/rom/TVC22_D7.64K";
     public static final String ROM_VTDOS_CRBIN = "/rom/VTDOS_CR.BIN";
     public static final String PREF_VTDOS_KEY = "vtdos_cartridge";
+    public static final String PREF_MACHINE_KEY = "machine_model";
+
+    /**
+     * Supported machine models, each with its system ROM set.
+     */
+    public enum Machine {
+        /** 32K TVC with BASIC/system ROM v1.2. No U2/U3 RAM. */
+        TVC32("32K (ROM 1.2)"),
+        /** 64K TVC with BASIC/system ROM v1.2. */
+        TVC64("64K (ROM 1.2)"),
+        /** 64K+ TVC with BASIC/system ROM v2.2. */
+        TVC64PLUS("64K+ (ROM 2.2)");
+
+        public final String label;
+
+        Machine(String label) {
+            this.label = label;
+        }
+    }
     public static final int UPM_HEADER_SIZE = 128;
     public static final int UPM_NONBUFFERED_HEADER_SIZE = 16;
     public static final int UPM_HEADER_FILETYPE_OFFSET = 0x0;
@@ -283,15 +305,53 @@ public class FileIO {
     }
 
     /**
-     * Load the 1.2 ROM set and set default paging.
+     * Returns the selected machine model. Defaults to the 64K machine.
+     *
+     * @return the selected machine model.
+     */
+    public static Machine getMachine() {
+        String name = Preferences.userRoot().get(PREF_MACHINE_KEY, Machine.TVC64.name());
+        try {
+            return Machine.valueOf(name);
+        } catch (IllegalArgumentException e) {
+            return Machine.TVC64;
+        }
+    }
+
+    /**
+     * Stores the machine model. The ROM set changes on the next cold reset.
+     *
+     * @param machine model to select.
+     * @return true on success, false on error.
+     */
+    public boolean setMachine(Machine machine) {
+        Preferences.userRoot().put(PREF_MACHINE_KEY, machine.name());
+        try {
+            Preferences.userRoot().flush();
+            return true;
+        } catch (BackingStoreException e) {
+            log.write("Could not set machine model: " + e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Load the ROM set of the selected machine and set default paging.
      *
      * @return true on success, false on error.
      */
     public boolean loadRomSet() {
         try {
-            loadRom(ROM_TVC12_D4BIN, memory.SYS,  Memory.ROM_SIZE, 0);
-            loadRom(ROM_TVC12_D3BIN, memory.SYS,  Memory.ROM_SIZE, Memory.ROM_SIZE);
-            loadRom(ROM_TVC12_D7BIN, memory.EXT,  Memory.ROM_SIZE, Memory.ROM_SIZE);
+            memory.setExtendedRam(getMachine() != Machine.TVC32);
+            if (getMachine() == Machine.TVC64PLUS) {
+                loadRom(ROM_TVC22_D6BIN, memory.SYS,  Memory.ROM_SIZE, 0);
+                loadRom(ROM_TVC22_D4BIN, memory.SYS,  Memory.ROM_SIZE, Memory.ROM_SIZE);
+                loadRom(ROM_TVC22_D7BIN, memory.EXT,  Memory.ROM_SIZE, Memory.ROM_SIZE);
+            } else {
+                loadRom(ROM_TVC12_D4BIN, memory.SYS,  Memory.ROM_SIZE, 0);
+                loadRom(ROM_TVC12_D3BIN, memory.SYS,  Memory.ROM_SIZE, Memory.ROM_SIZE);
+                loadRom(ROM_TVC12_D7BIN, memory.EXT,  Memory.ROM_SIZE, Memory.ROM_SIZE);
+            }
             applyVtdosCartridge();
         } catch (FileNotFoundException e) {
             log.write(e.getMessage());

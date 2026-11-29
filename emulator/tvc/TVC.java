@@ -107,6 +107,8 @@ public class TVC implements Runnable {
     private void reset(boolean cold) {
         // Enable cold or warm reset
         if (cold) {
+            // Picks up a machine model change made since the last cold reset.
+            fileIO.loadRomSet();
             getMemory().U0.set(0x0b21, 0xFF);
         } else {
             getMemory().U0.set(0x0b21, 0x00);

@@ -71,6 +71,9 @@ public class Memory {
      * All the supported memory pages.
      */
     Page SYS, EXT, VID, CART, U0, U1, U2, U3, PAGES[];
+    /** Stands in for U2/U3 on machines without them: reads 0xFF, ignores writes. */
+    private final Page OPEN_BUS;
+    private boolean extendedRam = true;
     private Log log;
 
     public Memory() {
@@ -83,7 +86,18 @@ public class Memory {
         U1 = new Page("U1", false);
         U2 = new Page("U2", false);
         U3 = new Page("U3", false);
+        OPEN_BUS = new Page("OPEN", true);
+        Arrays.fill(OPEN_BUS.mem, 0xFF);
         PAGES = new Page[4];
+    }
+
+    /**
+     * Sets whether the machine has the U2/U3 RAM pages (64K models) or not (32K).
+     *
+     * @param extended true for 64K models, false for 32K.
+     */
+    public void setExtendedRam(boolean extended) {
+        extendedRam = extended;
     }
 
     public Page getPageByName(String name) {
@@ -241,6 +255,14 @@ public class Memory {
                 // TODO what happens in the real machine?
                 //throw new IllegalArgumentException("Illegal page 3 set:" + p);
                 break;
+        }
+
+        if (!extendedRam) {
+            for (int i = 0; i < PAGES.length; i++) {
+                if (PAGES[i] == U2 || PAGES[i] == U3) {
+                    PAGES[i] = OPEN_BUS;
+                }
+            }
         }
 
         //log.write("Memory map changed: " + s);

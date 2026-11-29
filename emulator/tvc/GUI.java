@@ -22,7 +22,9 @@ import java.awt.image.*;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import javax.swing.JFrame;
+import javax.swing.ButtonGroup;
 import javax.swing.JCheckBoxMenuItem;
+import javax.swing.JRadioButtonMenuItem;
 import javax.swing.JLabel;
 import javax.swing.Timer;
 import javax.swing.JMenu;
@@ -45,6 +47,7 @@ public class GUI {
     public static final String ACTIONCOMMAND_OPEN_SD1 = "ACTIONCOMMAND_OPEN_SD1";
     public static final String ACTIONCOMMAND_RESET_COLD = "ACTIONCOMMAND_RESET_COLD";
     public static final String ACTIONCOMMAND_VTDOS_CARTRIDGE = "ACTIONCOMMAND_VTDOS_CARTRIDGE";
+    public static final String ACTIONCOMMAND_MACHINE_PREFIX = "ACTIONCOMMAND_MACHINE_";
     public static final String ACTIONCOMMAND_RESET_WARM = "ACTIONCOMMAND_RESET_WARM";
     public static final String ACTIONCOMMAND_EXIT = "ACTIONCOMMAND_EXIT";
     public static final String ACTIONCOMMAND_SCALE_FAST = "ACTIONCOMMAND_SCALE_FAST";
@@ -136,6 +139,16 @@ public class GUI {
         itemWarmReset.addActionListener(menuController);
         machineMenu.add(itemColdReset);
         machineMenu.add(itemWarmReset);
+        machineMenu.addSeparator();
+        ButtonGroup machineGroup = new ButtonGroup();
+        for (FileIO.Machine machine : FileIO.Machine.values()) {
+            JRadioButtonMenuItem itemMachine = new JRadioButtonMenuItem(machine.label);
+            itemMachine.setSelected(FileIO.getMachine() == machine);
+            itemMachine.setActionCommand(ACTIONCOMMAND_MACHINE_PREFIX + machine.name());
+            itemMachine.addActionListener(menuController);
+            machineGroup.add(itemMachine);
+            machineMenu.add(itemMachine);
+        }
         machineMenu.addSeparator();
         JCheckBoxMenuItem itemVtdos = new JCheckBoxMenuItem("VTDOS cartridge (takes effect on reset)");
         itemVtdos.setSelected(FileIO.isVtdosEnabled());
