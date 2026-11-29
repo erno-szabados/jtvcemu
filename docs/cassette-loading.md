@@ -25,7 +25,14 @@ From the user's hardware notes (not yet implemented in the emulator):
 | Motors | `05h` bits 6-7 | Motor control. |
 
 The ROM bit reader at `F919h` polls port `59h` directly (`in a,(59h)` / `and 20h`).
-Port `58h` bit 3-4 is also read (`F969h`). Its meaning is not yet documented.
+Port `58h` is the keyboard matrix row. The ROM reads it during tape operations
+(`in a,(58h)` at `1A66` in the z80dasm listing) and tests bits 3-4 (`18h`) as a
+break-key check. A clear result jumps to `F8E6h`. The tape-in bit is not on port `58h`.
+
+Port `05h` is written with bits 6-7 preserved from the shadow at `0B12h`
+(`and 0C0h` / `or ...` / `out (05h),a`, for example listing `12C7`–`12D3`). The low bits
+are the sound/pitch control, so the motor bits are the preserved high bits. Port `50h`
+is written with the tape-output value at listing `1A6F`.
 
 ## 2. Signal timing
 

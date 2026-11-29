@@ -1,5 +1,9 @@
 package emulator.tvc;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+
 /**
  * @author Gabor
  *
@@ -45,6 +49,18 @@ public class TVC implements Runnable {
         return soundhw;
     }
 
+    /**
+     * Inserts a cassette WAV recording into the tape input. The tape signal starts at the current CPU clock.
+     */
+    public void insertTape(File wavFile) throws IOException {
+        port.tape = TapeInput.fromWav(Files.readAllBytes(wavFile.toPath()));
+        port.tape.start(z80.t);
+    }
+
+    public void ejectTape() {
+        port.tape = null;
+    }
+
     public void start() {
         this.running = true;
         new Thread(this).start();
@@ -80,6 +96,7 @@ public class TVC implements Runnable {
         debugger = new Debugger();
         port.debugger = debugger;
         z80 = new Z80(memory, port);
+        port.cpu = z80;
         z80.traceCPU = 0;
         fileIO.loadRomSet();
         SoundINT = false;

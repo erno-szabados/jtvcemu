@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
+import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JFileChooser;
@@ -37,6 +38,7 @@ public class MenuController implements ActionListener, ItemListener {
     public static final String MEMSAVE_DEFAULT = "save.jtvc";
     // Preferences keys for File IO
     public static final String CAS_DIR_KEY = "cas_file_path";
+    public static final String TAPE_DIR_KEY = "tape_file_path";
     public static final String MEM_DIR_KEY = "mem_file_path";
     private Preferences prefs;
     private GUI gui;
@@ -80,10 +82,20 @@ public class MenuController implements ActionListener, ItemListener {
             actionCommandLoadBinary();
         } else if (GUI.ACTIONCOMMAND_LOAD_CAS.equals(e.getActionCommand())) {
             actionCommandLoadCas();
+        } else if (GUI.ACTIONCOMMAND_INSERT_TAPE.equals(e.getActionCommand())) {
+            actionCommandInsertTape();
+        } else if (GUI.ACTIONCOMMAND_EJECT_TAPE.equals(e.getActionCommand())) {
+            gui.tvc.ejectTape();
+            log.write("Tape ejected");
         } else if (GUI.ACTIONCOMMAND_OPEN_SD0.equals(e.getActionCommand())) {
             actionCommandOpenSD(0);
         } else if (GUI.ACTIONCOMMAND_OPEN_SD1.equals(e.getActionCommand())) {
             actionCommandOpenSD(1);
+        } else if (GUI.ACTIONCOMMAND_VTDOS_CARTRIDGE.equals(e.getActionCommand())) {
+            JCheckBoxMenuItem item = (JCheckBoxMenuItem) e.getSource();
+            if (gui.tvc.getFileIO().setVtdosEnabled(item.isSelected())) {
+                log.write("VTDOS cartridge " + (item.isSelected() ? "enabled" : "disabled") + "; takes effect on reset");
+            }
         } else if (GUI.ACTIONCOMMAND_RESET_COLD.equals(e.getActionCommand())) {
             gui.tvc.ColdReset = true;
         } else if (GUI.ACTIONCOMMAND_RESET_WARM.equals(e.getActionCommand())) {
@@ -320,6 +332,35 @@ public class MenuController implements ActionListener, ItemListener {
             }
         } catch (IOException ioe) {
             log.write("Could not load CAS file: " + ioe.getMessage());
+        } catch (BackingStoreException bse) {
+            log.write("Could not save last used path: " + bse.getMessage());
+        } finally {
+            gui.tvc.start();
+            gui.screen.requestFocusInWindow();
+        }
+    }
+
+    private void actionCommandInsertTape() {
+        try {
+            gui.tvc.stop();
+            String tapePath = prefs.get(TAPE_DIR_KEY, System.getProperty("user.home"));
+            final JFileChooser fc = new JFileChooser(new File(tapePath));
+            fc.setFileSelectionMode(JFileChooser.FILES_ONLY);
+            fc.setDialogTitle("Select cassette WAV recording to insert.");
+            fc.setApproveButtonText("Insert");
+            FileFilter filter = new FileNameExtensionFilter("Cassette WAV files (*.wav)", "WAV", "wav");
+            fc.addChoosableFileFilter(filter);
+            fc.setFileFilter(filter);
+            int ret = fc.showOpenDialog(gui.mainFrame);
+            if (ret == JFileChooser.APPROVE_OPTION) {
+                File file = fc.getSelectedFile();
+                gui.tvc.insertTape(file);
+                log.write("Tape inserted: " + file.getCanonicalPath());
+                prefs.put(TAPE_DIR_KEY, file.getParent());
+                prefs.flush();
+            }
+        } catch (IOException ioe) {
+            log.write("Could not insert tape: " + ioe.getMessage());
         } catch (BackingStoreException bse) {
             log.write("Could not save last used path: " + bse.getMessage());
         } finally {

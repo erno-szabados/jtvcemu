@@ -173,7 +173,7 @@ public final class TapeCodec {
         return out.toByteArray();
     }
 
-    private static Wav parseWav(byte[] d) throws IOException {
+    static Wav parseWav(byte[] d) throws IOException {
         if (d.length < 12 || !"RIFF".equals(ascii(d, 0, 4)) || !"WAVE".equals(ascii(d, 8, 4))) {
             throw new IOException("Not a WAV file");
         }
@@ -225,7 +225,22 @@ public final class TapeCodec {
 
     /** Converts the recording into a symbol string: one symbol per half-period-pair (period). */
     private static String classifyPeriods(Wav wav) {
-        double[] s = wav.samples;
+        boolean[] high = digitize(wav.samples);
+        StringBuilder symbols = new StringBuilder();
+        int previousRise = -1;
+        for (int i = 0; i < high.length; i++) {
+            if (high[i] && (i == 0 || !high[i - 1])) {
+                if (previousRise >= 0) {
+                    symbols.append(classifyPeriod((i - previousRise) * 1e6 / wav.rate));
+                }
+                previousRise = i;
+            }
+        }
+        return symbols.toString();
+    }
+
+    /** Turns analogue samples into a digital level using hysteresis around the mean. */
+    static boolean[] digitize(double[] s) {
         double mean = 0;
         for (double x : s) {
             mean += x;
@@ -237,21 +252,17 @@ public final class TapeCodec {
         }
         double high = mean + HYSTERESIS * peak;
         double low = mean - HYSTERESIS * peak;
-        StringBuilder symbols = new StringBuilder();
+        boolean[] levels = new boolean[s.length];
         boolean state = false;
-        int previousRise = -1;
         for (int i = 0; i < s.length; i++) {
             if (!state && s[i] > high) {
                 state = true;
-                if (previousRise >= 0) {
-                    symbols.append(classifyPeriod((i - previousRise) * 1e6 / wav.rate));
-                }
-                previousRise = i;
             } else if (state && s[i] < low) {
                 state = false;
             }
+            levels[i] = state;
         }
-        return symbols.toString();
+        return levels;
     }
 
     private static char classifyPeriod(double us) {
@@ -422,7 +433,7 @@ public final class TapeCodec {
         return new String(d, off, len, StandardCharsets.US_ASCII);
     }
 
-    private static final class Wav {
+    static final class Wav {
         final int rate;
         final double[] samples;
 

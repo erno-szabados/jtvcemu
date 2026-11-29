@@ -11,6 +11,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.ByteBuffer;
+import java.util.prefs.BackingStoreException;
+import java.util.prefs.Preferences;
 
 /**
  * File IO routines to read/save emulator state, memory, tape images, etc.
@@ -21,6 +23,7 @@ public class FileIO {
     public static final String ROM_TVC12_D3BIN = "/rom/TVC12_D3.BIN";
     public static final String ROM_TVC12_D7BIN = "/rom/TVC12_D7.BIN";
     public static final String ROM_VTDOS_CRBIN = "/rom/VTDOS_CR.BIN";
+    public static final String PREF_VTDOS_KEY = "vtdos_cartridge";
     public static final int UPM_HEADER_SIZE = 128;
     public static final int UPM_NONBUFFERED_HEADER_SIZE = 16;
     public static final int UPM_HEADER_FILETYPE_OFFSET = 0x0;
@@ -244,6 +247,42 @@ public class FileIO {
     }
 
     /**
+     * Whether the VTDOS disk cartridge is inserted. Off by default, as on a stock TVC.
+     *
+     * @return true if the cartridge is enabled.
+     */
+    public static boolean isVtdosEnabled() {
+        return Preferences.userRoot().getBoolean(PREF_VTDOS_KEY, false);
+    }
+
+    /**
+     * Enables or disables the VTDOS cartridge. The ROM only detects the cartridge at reset.
+     *
+     * @return true on success, false on error.
+     */
+    public boolean setVtdosEnabled(boolean enabled) {
+        Preferences.userRoot().putBoolean(PREF_VTDOS_KEY, enabled);
+        try {
+            Preferences.userRoot().flush();
+            applyVtdosCartridge();
+            return true;
+        } catch (BackingStoreException | IOException e) {
+            log.write("Could not set VTDOS cartridge: " + e.getMessage());
+            return false;
+        }
+    }
+
+    private void applyVtdosCartridge() throws IOException {
+        if (isVtdosEnabled()) {
+            loadRom(ROM_VTDOS_CRBIN, memory.CART, SDcartridge.ROM_SIZE, 0);
+        } else {
+            for (int i = 0; i < SDcartridge.ROM_SIZE; i++) {
+                memory.CART.setrom(i, 0);
+            }
+        }
+    }
+
+    /**
      * Load the 1.2 ROM set and set default paging.
      *
      * @return true on success, false on error.
@@ -253,7 +292,7 @@ public class FileIO {
             loadRom(ROM_TVC12_D4BIN, memory.SYS,  Memory.ROM_SIZE, 0);
             loadRom(ROM_TVC12_D3BIN, memory.SYS,  Memory.ROM_SIZE, Memory.ROM_SIZE);
             loadRom(ROM_TVC12_D7BIN, memory.EXT,  Memory.ROM_SIZE, Memory.ROM_SIZE);
-            loadRom(ROM_VTDOS_CRBIN, memory.CART, SDcartridge.ROM_SIZE, 0);
+            applyVtdosCartridge();
         } catch (FileNotFoundException e) {
             log.write(e.getMessage());
             return false;

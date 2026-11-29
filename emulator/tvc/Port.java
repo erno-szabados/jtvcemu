@@ -16,6 +16,10 @@ public class Port {
     Sound  soundctrl;
     Keyboard keyboard;
     public Debugger debugger;
+    /** Cassette inserted in the tape deck, or null when none is inserted. */
+    public TapeInput tape;
+    /** CPU whose T-state counter times the tape signal. */
+    public Z80 cpu;
     private Log log;
 
     public Port(Keyboard keyboard, Memory memory, Screen screen, Sound soundctrl) {
@@ -151,6 +155,9 @@ public class Port {
             case 0x5D:
                 result = screen.getCursorInt() | screen.getColorKillEnable();
                 result = result | 0x0f;  // no interface card interrupt
+                if (tape != null && cpu != null && tape.levelAt(cpu.t)) {
+                    result |= 0x20;  // tape in
+                }
                 break;
             case 0x5A:
             case 0x5E:

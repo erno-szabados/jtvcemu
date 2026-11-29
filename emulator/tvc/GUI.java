@@ -22,6 +22,7 @@ import java.awt.image.*;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import javax.swing.JFrame;
+import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JMenu;
 import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
@@ -36,9 +37,12 @@ public class GUI {
     public static final String ACTIONCOMMAND_SAVE_BIN = "ACTIONCOMMAND_SAVE_BIN";
     public static final String ACTIONCOMMAND_LOAD_BIN = "ACTIONCOMMAND_LOAD_BIN";
     public static final String ACTIONCOMMAND_LOAD_CAS = "ACTIONCOMMAND_LOAD_CAS";
+    public static final String ACTIONCOMMAND_INSERT_TAPE = "ACTIONCOMMAND_INSERT_TAPE";
+    public static final String ACTIONCOMMAND_EJECT_TAPE = "ACTIONCOMMAND_EJECT_TAPE";
     public static final String ACTIONCOMMAND_OPEN_SD0 = "ACTIONCOMMAND_OPEN_SD0";
     public static final String ACTIONCOMMAND_OPEN_SD1 = "ACTIONCOMMAND_OPEN_SD1";
     public static final String ACTIONCOMMAND_RESET_COLD = "ACTIONCOMMAND_RESET_COLD";
+    public static final String ACTIONCOMMAND_VTDOS_CARTRIDGE = "ACTIONCOMMAND_VTDOS_CARTRIDGE";
     public static final String ACTIONCOMMAND_RESET_WARM = "ACTIONCOMMAND_RESET_WARM";
     public static final String ACTIONCOMMAND_EXIT = "ACTIONCOMMAND_EXIT";
     public static final String ACTIONCOMMAND_SCALE_FAST = "ACTIONCOMMAND_SCALE_FAST";
@@ -94,6 +98,14 @@ public class GUI {
         itemLoadCas.setActionCommand(ACTIONCOMMAND_LOAD_CAS);
         itemLoadCas.addActionListener(menuController);
         fileMenu.add(itemLoadCas);
+        JMenuItem itemInsertTape = new JMenuItem("Insert tape (WAV)...");
+        itemInsertTape.setActionCommand(ACTIONCOMMAND_INSERT_TAPE);
+        itemInsertTape.addActionListener(menuController);
+        fileMenu.add(itemInsertTape);
+        JMenuItem itemEjectTape = new JMenuItem("Eject tape");
+        itemEjectTape.setActionCommand(ACTIONCOMMAND_EJECT_TAPE);
+        itemEjectTape.addActionListener(menuController);
+        fileMenu.add(itemEjectTape);
         fileMenu.addSeparator();
         JMenuItem itemOpenSD0 = new JMenuItem("Open SD image 0");
         itemOpenSD0.setActionCommand(ACTIONCOMMAND_OPEN_SD0);
@@ -118,6 +130,12 @@ public class GUI {
         itemWarmReset.addActionListener(menuController);
         machineMenu.add(itemColdReset);
         machineMenu.add(itemWarmReset);
+        machineMenu.addSeparator();
+        JCheckBoxMenuItem itemVtdos = new JCheckBoxMenuItem("VTDOS cartridge (takes effect on reset)");
+        itemVtdos.setSelected(FileIO.isVtdosEnabled());
+        itemVtdos.setActionCommand(ACTIONCOMMAND_VTDOS_CARTRIDGE);
+        itemVtdos.addActionListener(menuController);
+        machineMenu.add(itemVtdos);
 
         JMenu screenMenu = new JMenu("Screen");
         JMenuItem itemScaleFast = new JMenuItem("Scaling:Fast");
