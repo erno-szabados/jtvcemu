@@ -28,7 +28,9 @@ Tape loading (open issues)
   is on: motor-off pauses it, motor-on resumes from the current position (see TapeInput.java and
   Port.java). If the motor is already running at insertion, playback starts immediately.
   Reset does not touch the tape (matches hardware).
-- The autoloader (CENTAURY) shows Searching / Reading: CENTAURY, then the animation, then
-  stalls with a red border. No "ok" appears for autoloader programs.
+- The autoloader (CENTAURY) shows Searching / Reading: CENTAURY, then the animation, then keeps
+  loading. The load now completes without CRC errors (earlier System error 234 came from the
+  motor-restart bug). The end state fills the screen with red vertical bars, probably a separate
+  screen or program issue, not tape. No "ok" appears for autoloader programs.
 - TODO: implement a tape counter display in the UI status bar (tape position while loading).
   Also tell the user when a reset leaves the tape position unchanged.
