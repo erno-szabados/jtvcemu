@@ -446,7 +446,7 @@ public class Screen extends JPanel implements ComponentListener {
                 raster.setPixels(HPos - DISPLAY_X_START, VPos - DISPLAY_Y_START, 8, 1, pixels);
             }
             // Generate interrupt on falling edge of cursor
-            boolean CP = !(mc6845.CURSOR || tvc.SoundINT);
+            boolean CP = !mc6845.CURSOR;
             CursorInt  = CursorInt || (CP && !CPprev); // rising edge on CP
             CPprev = CP;
         }

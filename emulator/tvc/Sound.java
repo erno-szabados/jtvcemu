@@ -29,6 +29,8 @@ public class Sound {
     private int sindx;
     private boolean SoundIntEn;
     private boolean SoundEn;
+    private boolean intLevelPrev;
+    private boolean intPending;
     private SourceDataLine line;
     private boolean lineOpen;
     private byte buffer[];
@@ -155,6 +157,8 @@ public class Sound {
         pitch = pitch & 0x0FF;
         SoundEn = false;
         SoundIntEn = false;
+        intLevelPrev = false;
+        intPending = false;
     }
 
     public void Open() {
@@ -216,9 +220,22 @@ public class Sound {
         }
     }
 
-    public final boolean run(int cycles_320ns) {
+    /** Sound interrupt request, set on a rising edge of the sound signal until cleared. */
+    public final boolean isIntPending() {
+        return intPending;
+    }
 
-        boolean soundint = false;
+    public final void clearIntPending() {
+        intPending = false;
+    }
+
+    /** Restarts the frequency divider from its initial state (read of port 5Bh/5Fh). */
+    public void resetOscillator() {
+        counter12bit = pitch;
+        counter4bit = 0;
+    }
+
+    public final void run(int cycles_320ns) {
 
         if (reopenRequested) {
             Close();
@@ -234,11 +251,12 @@ public class Sound {
                     counter4bit = (counter4bit +1) & 0x0f;
                 }
             }
-            // generate sound interrupt if enabled
-            if (((counter4bit & 0x08) != 0) && SoundIntEn)
-            {
-                soundint = true;
+            // sound interrupt: rising edge of the divided sound signal, gated by SoundIntEn
+            boolean intLevel = ((counter4bit & 0x08) != 0) && SoundIntEn;
+            if (intLevel && !intLevelPrev) {
+                intPending = true;
             }
+            intLevelPrev = intLevel;
             if (AudioPlay && lineOpen) {
                 // Generate wave for playback
                 sampler++;
@@ -270,6 +288,5 @@ public class Sound {
                 }
             }
         }
-        return soundint;
     }
 }

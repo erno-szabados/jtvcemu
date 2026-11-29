@@ -77,8 +77,9 @@ public class Port {
                 // The other functions are not implemented
                 break;
             case 0x07:
-                // acknowledge interrupt
+                // acknowledge interrupt (cursor and sound sources)
                 screen.clearCursorInt();
+                soundctrl.clearIntPending();
                 break;
             case 0x50:
             case 0x51:
@@ -167,6 +168,7 @@ public class Port {
             case 0x5B:
             case 0x5F:
                 // reset/reload sound oscillator
+                soundctrl.resetOscillator();
                 break;
             case 0x70:
             case 0x72:

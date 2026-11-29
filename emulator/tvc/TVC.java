@@ -24,7 +24,6 @@ public class TVC implements Runnable {
     private Debugger debugger;
     private static TVC instance = null;
     public boolean running;
-    public boolean SoundINT;
     public boolean WarmReset;
     public boolean ColdReset;
 
@@ -99,7 +98,6 @@ public class TVC implements Runnable {
         port.cpu = z80;
         z80.traceCPU = 0;
         fileIO.loadRomSet();
-        SoundINT = false;
     }
 
     private void reset(boolean cold) {
@@ -136,7 +134,7 @@ public class TVC implements Runnable {
                 WarmReset = false;
             }
             t0 = z80.t;
-            if (screen.getCursorInt() == 0) {
+            if (screen.getCursorInt() == 0 || soundhw.isIntPending()) {
                 z80.interrupt();
             }
             if (debugger.isPCBreakpoint(z80.PC.r)) {
@@ -151,7 +149,7 @@ public class TVC implements Runnable {
             }
             instCount++;
             int mcycles = (int)(z80.t - t0);
-            SoundINT = soundhw.run(mcycles);
+            soundhw.run(mcycles);
             boolean screen_ready = screen.run(mcycles);
             /*
              * Z80 frequency: 3.125Mhz ==> 3125000 T Cycle/s
