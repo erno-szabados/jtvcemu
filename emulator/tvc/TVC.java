@@ -86,6 +86,7 @@ public class TVC implements Runnable {
         log.write("(C) Hoffer Gabor, 2003");
 
         keyboard = new Keyboard();
+        new Joystick(keyboard).start();
         memory  = new Memory();
         screen  = new Screen(this, memory);
         soundhw = new Sound();

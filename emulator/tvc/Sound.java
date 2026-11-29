@@ -13,7 +13,7 @@ import javax.sound.sampled.*;
 public class Sound {
 
     public static final int[] RATE_OPTIONS = {8000, 11025, 22050, 44100};   // Selectable sampling rates (Hz)
-    public static final int[] BUFFER_MS_OPTIONS = {50, 100, 200, 400};      // Selectable audio line buffer lengths (ms)
+    public static final int[] BUFFER_MS_OPTIONS = {20, 50, 100, 200, 400};      // Selectable audio line buffer lengths (ms)
     public static final int DEFAULT_RATE = 22050;
     public static final int DEFAULT_BUFFER_MS = 200;                        // max. 200 ms delay on the audio playback
     private static final int CPU_CLOCK = 3125000;
