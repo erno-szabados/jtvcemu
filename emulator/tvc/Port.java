@@ -23,10 +23,16 @@ public class Port {
     private boolean motorOn;
     private Log log;
 
-    /** Starts tape playback if a cassette is inserted and the motor is running. */
+    /** Starts or resumes tape playback if a cassette is inserted and the motor is running. */
     public void startTape() {
         if (motorOn && tape != null && cpu != null) {
             tape.start(cpu.t);
+        }
+    }
+
+    private void stopTape() {
+        if (tape != null && cpu != null) {
+            tape.pause(cpu.t);
         }
     }
 
@@ -76,10 +82,12 @@ public class Port {
             case 0x05:
                 // Sound control
                 soundctrl.setPitchHigh(p);
-                // Tape motor (bits 6-7): playback starts when the motor turns on
+                // Tape motor (bits 6-7): playback runs while the motor is on and resumes from its position
                 boolean motor = (p & 0xC0) != 0;
                 if (motor && !motorOn) {
                     startTape();
+                } else if (!motor && motorOn) {
+                    stopTape();
                 }
                 motorOn = motor;
                 break;

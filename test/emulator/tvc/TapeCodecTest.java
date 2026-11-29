@@ -57,4 +57,19 @@ public class TapeCodecTest {
         cas[FileIO.UPM_HEADER_FILETYPE_OFFSET] = (byte) FileIO.FILETYPE_BUFFERED;
         TapeCodec.encodeWav(cas, "TEST");
     }
+
+    @Test
+    public void tapeResumesFromPositionAfterMotorStop() {
+        // One T-state per sample, so sample index equals T-states played
+        boolean[] levels = new boolean[10];
+        levels[2] = true;
+        TapeInput tape = new TapeInput((int) TapeInput.CPU_HZ, levels);
+        tape.start(0);
+        assertEquals(true, tape.levelAt(2));
+        tape.pause(2);
+        assertEquals(false, tape.levelAt(2));
+        tape.start(100);
+        assertEquals(true, tape.levelAt(100));
+        assertEquals(false, tape.levelAt(101));
+    }
 }
