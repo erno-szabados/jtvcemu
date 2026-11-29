@@ -1,0 +1,60 @@
+/** $Id: $ */
+package emulator.tvc;
+
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+
+import java.io.IOException;
+import java.util.List;
+import java.util.Random;
+
+import org.junit.Test;
+
+public class TapeCodecTest {
+
+    private static byte[] casImage(byte[] payload) {
+        byte[] cas = new byte[FileIO.UPM_HEADER_NONBUFFERED_DATA_START + payload.length];
+        cas[FileIO.UPM_HEADER_FILETYPE_OFFSET] = (byte) FileIO.FILETYPE_NONBUFFERED;
+        cas[FileIO.UPM_HEADER_BLOCK_NUMBER_OFFSET_LO] = (byte) (cas.length / FileIO.UPM_BLOCK_SIZE);
+        cas[FileIO.UPM_HEADER_LAST_BLOCK_BYTES] = (byte) (cas.length % FileIO.UPM_BLOCK_SIZE);
+        cas[FileIO.UPM_HEADER_NONBUFFERED_ID + 1] = 0x01;
+        cas[FileIO.UPM_HEADER_NONBUFFERED_SIZE_LO] = (byte) payload.length;
+        cas[FileIO.UPM_HEADER_NONBUFFERED_SIZE_HI] = (byte) (payload.length >> 8);
+        System.arraycopy(payload, 0, cas, FileIO.UPM_HEADER_NONBUFFERED_DATA_START, payload.length);
+        return cas;
+    }
+
+    private static void assertRoundTrip(int size) throws IOException {
+        byte[] payload = new byte[size];
+        new Random(size).nextBytes(payload);
+        byte[] cas = casImage(payload);
+
+        List<TapeCodec.TapeFile> files = TapeCodec.decode(TapeCodec.encodeWav(cas, "TEST"));
+
+        assertEquals(1, files.size());
+        assertEquals("TEST", files.get(0).getName());
+        assertArrayEquals(cas, files.get(0).getCas());
+    }
+
+    @Test
+    public void roundTripPayloadFitsOneSector() throws IOException {
+        assertRoundTrip(1);
+    }
+
+    @Test
+    public void roundTripPayloadFillsExactSectors() throws IOException {
+        assertRoundTrip(256);
+    }
+
+    @Test
+    public void roundTripPayloadSpansSectors() throws IOException {
+        assertRoundTrip(1000);
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void encodeRejectsBufferedImage() {
+        byte[] cas = casImage(new byte[16]);
+        cas[FileIO.UPM_HEADER_FILETYPE_OFFSET] = (byte) FileIO.FILETYPE_BUFFERED;
+        TapeCodec.encodeWav(cas, "TEST");
+    }
+}

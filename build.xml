@@ -39,6 +39,7 @@
     <java classname="org.junit.runner.JUnitCore" fork="true" failonerror="true" dir="${basedir}">
       <arg value="emulator.tvc.MC6845Test"/>
       <arg value="emulator.tvc.Z80ExerciserTest"/>
+      <arg value="emulator.tvc.TapeCodecTest"/>
       <sysproperty key="zexdoc.com" file="${zexdoc.com}"/>
       <classpath>
         <pathelement location="${build}"/>
@@ -56,6 +57,14 @@
         <attribute name="Class-Path" value="."/>
       </manifest>
       <fileset dir="." includes="rom/*.BIN" />
+    </jar>
+  </target>
+  <target name="tapecodec" depends="compile">
+    <mkdir dir="${dist}"/>
+    <jar destfile="${dist}/tapecodec.jar" basedir="${build}" includes="emulator/tvc/TapeCodec*.class">
+      <manifest>
+        <attribute name="Main-Class" value="emulator.tvc.TapeCodec"/>
+      </manifest>
     </jar>
   </target>
   <target name="clean">

@@ -194,12 +194,24 @@ Error codes used by the open routine (from `docs/casfuncs-rom.txt`):
 
 ## 9. Reference implementation status
 
-A working decoder and CRC check exist only as scratch Python in
-`/tmp/tapeproto/`, outside the repository. They are not committed. They read
-the 8-bit WAV, classify periods, decode LSB-first bytes, split blocks and
-sectors, and check CRC with the seed search. The Java codec under
-`emulator/tvc/` does not exist yet.
+`emulator/tvc/TapeCodec.java` implements the format. It decodes an 8-bit or
+16-bit PCM WAV into CAS images, and encodes a non-buffered CAS as an 8-bit
+44100 Hz WAV:
 
-When porting, keep the CRC step identical to section 5, and keep the seed
-search as a separate function, since the seed is per file and not stored in the
-block.
+```
+java -cp build emulator.tvc.TapeCodec wav2cas <recording.wav> <outdir>
+java -cp build emulator.tvc.TapeCodec cas2wav <file.cas> <recording.wav>
+```
+
+The CRC seed is found by searching all 65536 values on the first sector and
+intersecting the results with the later blocks of the same file. The decoder
+stops at the size in the CAS header. Buffered files are rejected. Tests are in
+`test/emulator/tvc/TapeCodecTest.java`. The CAS block count and last-block byte
+follow the reference images: the count is `size / 128` (full blocks), and the
+last-block byte is the remainder.
+
+Verified against the 8-bit recording: all four files decode byte-exact to the
+reference `N-*.cas` files, and each survives a CAS → WAV → CAS round trip.
+
+The emulator's tape ports (`50h`, `59h`, `05h`) and `FileIO.loadCAS` do not use
+this codec yet.
