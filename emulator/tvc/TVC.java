@@ -53,6 +53,7 @@ public class TVC implements Runnable {
      */
     public void insertTape(File wavFile) throws IOException {
         port.tape = TapeInput.fromWav(Files.readAllBytes(wavFile.toPath()));
+        port.startTape();
     }
 
     public void ejectTape() {

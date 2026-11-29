@@ -25,7 +25,8 @@ Headless testing
 Tape loading (open issues)
 --------------------------
 - The tape clock is zeroed at WAV insertion and starts at each motor-on (rising edge of port 05h
-  bits 6-7, see Port.java). Each motor-on restarts from the beginning of the recording; a real
+  bits 6-7, see Port.java). If the motor is already running at insertion, playback starts immediately.
+  Each motor-on restarts from the beginning of the recording; a real
   deck would resume from the current position. Reset does not touch the tape (matches hardware).
 - The autoloader (CENTAURY) shows Searching / Reading: CENTAURY, then the animation, then
   stalls with a red border. No "ok" appears for autoloader programs.

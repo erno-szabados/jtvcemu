@@ -23,6 +23,13 @@ public class Port {
     private boolean motorOn;
     private Log log;
 
+    /** Starts tape playback if a cassette is inserted and the motor is running. */
+    public void startTape() {
+        if (motorOn && tape != null && cpu != null) {
+            tape.start(cpu.t);
+        }
+    }
+
     public Port(Keyboard keyboard, Memory memory, Screen screen, Sound soundctrl) {
         log = Log.getInstance();
         this.keyboard = keyboard;
@@ -71,8 +78,8 @@ public class Port {
                 soundctrl.setPitchHigh(p);
                 // Tape motor (bits 6-7): playback starts when the motor turns on
                 boolean motor = (p & 0xC0) != 0;
-                if (motor && !motorOn && tape != null && cpu != null) {
-                    tape.start(cpu.t);
+                if (motor && !motorOn) {
+                    startTape();
                 }
                 motorOn = motor;
                 break;
