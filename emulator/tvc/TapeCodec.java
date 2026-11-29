@@ -571,7 +571,7 @@ public final class TapeCodec {
      * Usage:
      * <pre>
      *   TapeCodec wav2cas recording.wav outdir
-     *   TapeCodec cas2wav file.cas recording.wav
+     *   TapeCodec cas2wav file.cas recording.wav   (or an existing outdir: writes outdir/file.wav)
      * </pre>
      */
     public static void main(String[] args) throws IOException {
@@ -596,10 +596,15 @@ public final class TapeCodec {
             String name = base.toUpperCase().replaceAll("[^A-Z0-9._-]", "_");
             name = name.substring(0, Math.min(name.length(), MAX_NAME_LENGTH));
             byte[] cas = Files.readAllBytes(new File(args[1]).toPath());
-            Files.write(new File(args[2]).toPath(), encodeWav(cas, name));
+            File out = new File(args[2]);
+            if (out.isDirectory()) {
+                out = new File(out, base + ".wav");
+            }
+            Files.write(out.toPath(), encodeWav(cas, name));
+            System.out.println("Wrote " + out);
         } else {
             System.err.println("Usage: TapeCodec wav2cas <recording.wav> <outdir>");
-            System.err.println("       TapeCodec cas2wav <file.cas> <recording.wav>");
+            System.err.println("       TapeCodec cas2wav <file.cas> <recording.wav|outdir>");
             System.exit(1);
         }
     }

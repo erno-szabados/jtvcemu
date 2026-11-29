@@ -32,11 +32,11 @@ Tape loading (open issues)
   loading. The load now completes without CRC errors (earlier System error 234 came from the
   motor-restart bug). The end state fills the screen with red vertical bars, probably a separate
   screen or program issue, not tape. No "ok" appears for autoloader programs.
-- The footer status shows [T] (tape loaded), [M1]/[M2] (motor on) and [C:MM:SS] (tape position).
+- The footer status shows [T] (tape loaded), [C:MM:SS] (tape position) and [M1]/[M2] (motor on).
 - TODO: tell the user in the status bar when a reset leaves the tape position unchanged.
 - Open bug: double-clicking the tape file name in the chooser sometimes throws
   ArrayIndexOutOfBoundsException (index 100, length 100) in Sound.run(), killing the TVC thread
   (probable race with the sound thread). Not investigated yet.
-- Open issue: the [T] tape flag sometimes vanishes from the footer during loading. Only Eject
-  clears port.tape, so this is probably the footer label being clipped or wrapped when its text
-  grows (FlowLayout in GUI.java, window packed once at startup). Not verified yet.
+- Footer status jumped when the motor indicator appeared or vanished, because the label width
+  followed its text. The label is now fixed to the widest status text (GUI.java). Not yet
+  confirmed in the GUI.

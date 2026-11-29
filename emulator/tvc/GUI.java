@@ -70,6 +70,8 @@ public class GUI {
     private JMenuBar menuBar;
     private JMenuItem itemEnableButtons;
     private JPanel footer;
+    /** Widest footer tape status text; the status label is fixed to its width so the footer does not jump. */
+    private static final String TAPE_STATUS_WIDEST = "[T][C:99:59][M1][M2]";
     private JLabel tapeStatus;
     private Timer tapeStatusTimer;
     private JToggleButton pauseButton;
@@ -204,11 +206,12 @@ public class GUI {
         menuBar.add(helpMenu);
 
         footer = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        tapeStatus = new JLabel();
+        tapeStatus = new JLabel(TAPE_STATUS_WIDEST);
+        tapeStatus.setPreferredSize(tapeStatus.getPreferredSize());
+        tapeStatus.setText("");
         footer.add(tapeStatus);
         tapeStatusTimer = new Timer(250, e -> refreshTapeStatus());
         tapeStatusTimer.start();
-        refreshTapeStatus();
         pauseButton = new JToggleButton("Pause");
         pauseButton.addItemListener(menuController);
         pauseButton.setActionCommand(ACTIONCOMMAND_PAUSE);
@@ -259,17 +262,17 @@ public class GUI {
         if (tape != null) {
             text.append("[T]");
         }
+        long seconds = 0;
+        if (tape != null && port.cpu != null) {
+            seconds = tape.positionT(port.cpu.t) / TapeInput.CPU_HZ;
+        }
+        text.append(String.format("[C:%02d:%02d]", seconds / 60, seconds % 60));
         if (port.isMotor1On()) {
             text.append("[M1]");
         }
         if (port.isMotor2On()) {
             text.append("[M2]");
         }
-        long seconds = 0;
-        if (tape != null && port.cpu != null) {
-            seconds = tape.positionT(port.cpu.t) / TapeInput.CPU_HZ;
-        }
-        text.append(String.format(" [C:%02d:%02d]", seconds / 60, seconds % 60));
         tapeStatus.setText(text.toString());
     }
 
