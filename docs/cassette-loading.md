@@ -196,7 +196,7 @@ Error codes used by the open routine (from `docs/casfuncs-rom.txt`):
   (`11`) were in the reference recording.
 - The meaning of the 2-byte length field and the other header fields after the name is unconfirmed.
 - The writing side (CAS-CRTE, `F4CF`) has not been traced.
-- Port `50h` (tape out) is still a no-op in the emulator. Port `59h` does not report tape-in.
+- Port `50h` (tape out) is still a no-op in the emulator. Tape-in (`59h` bit 5) is wired to `TapeInput`.
 - The timing thresholds are from one recording. Other recordings may need different tolerances.
 
 ## 9. Reference implementation status
@@ -220,5 +220,32 @@ last-block byte is the remainder.
 Verified against the 8-bit recording: all four files decode byte-exact to the
 reference `N-*.cas` files, and each survives a CAS → WAV → CAS round trip.
 
-The emulator's tape ports (`50h`, `59h`, `05h`) and `FileIO.loadCAS` do not use
-this codec yet.
+The emulator plays a WAV back through `TapeInput` (T-state to sample mapping at
+`CPU_HZ = 3125000`). Port `59h` bit 5 reports the level, and port `05h` bits 6–7
+start and pause playback.
+
+## 10. Resolved: `CASIO.wav` CRC error (system error 234)
+
+`cas2wav` output (`CASIO.wav`, `CENTAURY_FROMCAS.WAV`) loaded with CRC error 234 after
+about 10 s of tape read, although the WAVs were correct (another emulator loads them).
+The cause was the sound interrupt timing in `Sound.java`, not the encoder.
+
+How the ROM times a bit (`F938`):
+
+- After each bit the ROM reads port `5Bh`, which clears the sound frequency divider.
+- The next call runs `ei; halt` and waits for the sound interrupt. That interrupt is the time
+  reference: the pulse is measured from it, and `E` counts about 48 T per pass.
+- This only works if the interrupt arrives later than the ROM's own work between the divider
+  reset and the `ei` (about 300 T per bit, up to about 550 T at a byte boundary).
+
+The emulator raised the interrupt on the rising edge of divider bit 3, i.e. 8 x (4096 - pitch)
+after the reset. The tape routine uses pitch `FDC`, so that is 288 T, shorter than the ROM's work.
+The interrupt was already pending at `ei`, the halt did not wait, and `E` depended on how long
+the ROM spent between bits. The first bit of every byte measured about 4 counts short, and
+a 0-bit that fell under the threshold read as 1.
+
+The hardware (and MAME's TVC sound device) raises the interrupt once per tone period, so the first
+one comes `16 x (4096 - pitch)` T (576 T here) after a divider reset. `Sound.run` now sets the
+interrupt request on the 4-bit divider wrap-around instead. `SoundTest` covers it.
+
+Verified: `CASIO.wav` and `CENTAURY_FROMCAS.WAV` load completely; the original recording loads as before.

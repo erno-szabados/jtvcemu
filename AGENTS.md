@@ -32,6 +32,9 @@ Tape loading (open issues)
   loading. The load now completes without CRC errors (earlier System error 234 came from the
   motor-restart bug). The end state fills the screen with red vertical bars, probably a separate
   screen or program issue, not tape. No "ok" appears for autoloader programs.
+- Generated WAVs (cas2wav) used to fail with CRC error 234. Cause: the sound interrupt fired 8 x N T
+  after a divider reset (port 5Bh) instead of 16 x N T, so the ROM's ei;halt bit-timing sync did not
+  wait. Fixed in Sound.java; see docs/cassette-loading.md section 10.
 - The footer status shows [T] (tape loaded), [C:MM:SS] (tape position) and [M1]/[M2] (motor on).
 - TODO: tell the user in the status bar when a reset leaves the tape position unchanged.
 - Open bug: double-clicking the tape file name in the chooser sometimes throws

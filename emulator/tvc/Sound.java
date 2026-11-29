@@ -29,7 +29,6 @@ public class Sound {
     private int sindx;
     private boolean SoundIntEn;
     private boolean SoundEn;
-    private boolean intLevelPrev;
     private boolean intPending;
     private SourceDataLine line;
     private boolean lineOpen;
@@ -157,7 +156,6 @@ public class Sound {
         pitch = pitch & 0x0FF;
         SoundEn = false;
         SoundIntEn = false;
-        intLevelPrev = false;
         intPending = false;
     }
 
@@ -249,14 +247,13 @@ public class Sound {
                 counter12bit = pitch;
                 if (pitch != 4095) {
                     counter4bit = (counter4bit +1) & 0x0f;
+                    // sound interrupt once per tone period. After a divider reset (port 5Bh) the first one
+                    // comes a full period later; the tape reader relies on that delay to sync its bit timing.
+                    if (counter4bit == 0 && SoundIntEn) {
+                        intPending = true;
+                    }
                 }
             }
-            // sound interrupt: rising edge of the divided sound signal, gated by SoundIntEn
-            boolean intLevel = ((counter4bit & 0x08) != 0) && SoundIntEn;
-            if (intLevel && !intLevelPrev) {
-                intPending = true;
-            }
-            intLevelPrev = intLevel;
             if (AudioPlay && lineOpen) {
                 // Generate wave for playback
                 sampler++;
