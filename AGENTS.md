@@ -34,3 +34,9 @@ Tape loading (open issues)
   screen or program issue, not tape. No "ok" appears for autoloader programs.
 - The footer status shows [T] (tape loaded), [M1]/[M2] (motor on) and [C:MM:SS] (tape position).
 - TODO: tell the user in the status bar when a reset leaves the tape position unchanged.
+- Open bug: double-clicking the tape file name in the chooser sometimes throws
+  ArrayIndexOutOfBoundsException (index 100, length 100) in Sound.run(), killing the TVC thread
+  (probable race with the sound thread). Not investigated yet.
+- Open issue: the [T] tape flag sometimes vanishes from the footer during loading. Only Eject
+  clears port.tape, so this is probably the footer label being clipped or wrapped when its text
+  grows (FlowLayout in GUI.java, window packed once at startup). Not verified yet.
