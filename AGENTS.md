@@ -1,0 +1,33 @@
+Notes for AI agents working in this repository
+==============================================
+
+Boot behaviour
+--------------
+The TVC does not go straight to the BASIC interpreter. After reset the ROM plays a
+boot animation and then waits for a keypress. Until a key is pressed the CPU sits in
+a keyboard wait loop, so a headless run that only steps the CPU will look idle.
+Press a key (or inject one through the keyboard matrix) before sending commands such
+as LOAD. Do not assume a fixed T-state count for the animation; wait for the ROM to
+reach the keyboard wait loop instead.
+
+Headless testing
+----------------
+- The GUI cannot be used from tests. TVC.run() needs an audio device (Sound.Open).
+  Step the CPU directly instead: call reset(true) through reflection, set z80.t = 0,
+  then loop z80.interrupt() when screen.getCursorInt() == 0, z80.run(), screen.run().
+  Interrupt when screen.getCursorInt() == 0 || sound.isIntPending(), as TVC.run() does.
+  Sound interrupts are a separate source from the CRTC cursor; out (07h) clears both.
+- ROM files are loaded as classpath resources (/rom/...), so run with the repo root
+  on the classpath (for example -cp build:.).
+- Keys go through Keyboard.setMatrix(KeyEvent code, pressed). Hold each key for about
+  0.15 s of emulated time (468750 T-states); the ROM reads the matrix in its interrupt handler.
+
+Tape loading (open issues)
+--------------------------
+- The tape clock is zeroed at WAV insertion and starts at each motor-on (rising edge of port 05h
+  bits 6-7, see Port.java). Each motor-on restarts from the beginning of the recording; a real
+  deck would resume from the current position. Reset does not touch the tape (matches hardware).
+- The autoloader (CENTAURY) shows Searching / Reading: CENTAURY, then the animation, then
+  stalls with a red border. No "ok" appears for autoloader programs.
+- TODO: implement a tape counter display in the UI status bar (tape position while loading).
+  Also tell the user when a reset leaves the tape position unchanged.

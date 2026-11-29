@@ -49,11 +49,10 @@ public class TVC implements Runnable {
     }
 
     /**
-     * Inserts a cassette WAV recording into the tape input. The tape signal starts at the current CPU clock.
+     * Inserts a cassette WAV recording into the tape input. The tape starts when the motor is switched on.
      */
     public void insertTape(File wavFile) throws IOException {
         port.tape = TapeInput.fromWav(Files.readAllBytes(wavFile.toPath()));
-        port.tape.start(z80.t);
     }
 
     public void ejectTape() {

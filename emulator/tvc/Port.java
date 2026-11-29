@@ -20,6 +20,7 @@ public class Port {
     public TapeInput tape;
     /** CPU whose T-state counter times the tape signal. */
     public Z80 cpu;
+    private boolean motorOn;
     private Log log;
 
     public Port(Keyboard keyboard, Memory memory, Screen screen, Sound soundctrl) {
@@ -68,6 +69,12 @@ public class Port {
             case 0x05:
                 // Sound control
                 soundctrl.setPitchHigh(p);
+                // Tape motor (bits 6-7): playback starts when the motor turns on
+                boolean motor = (p & 0xC0) != 0;
+                if (motor && !motorOn && tape != null && cpu != null) {
+                    tape.start(cpu.t);
+                }
+                motorOn = motor;
                 break;
             case 0x06:
                 // Write screen mode register

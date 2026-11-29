@@ -13,25 +13,30 @@ public class TapeInput {
     private final int rate;
     private final boolean[] levels;
     private long startT;
+    private boolean running;
 
     TapeInput(int rate, boolean[] levels) {
         this.rate = rate;
         this.levels = levels;
     }
 
-    /** Parses a WAV recording (8/16-bit PCM) into a tape-in signal, positioned at its start. */
+    /** Parses a WAV recording (8/16-bit PCM) into a tape-in signal. Playback is stopped until started. */
     public static TapeInput fromWav(byte[] wav) throws IOException {
         TapeCodec.Wav parsed = TapeCodec.parseWav(wav);
         return new TapeInput(parsed.rate, TapeCodec.digitize(parsed.samples));
     }
 
-    /** Starts playback at the given CPU T-state; the play position is zero at this time. */
+    /** Starts playback from the beginning of the recording at the given CPU T-state. */
     public void start(long cpuT) {
         startT = cpuT;
+        running = true;
     }
 
-    /** Returns the tape-in level at the given CPU T-state. Silence after the end of the recording. */
+    /** Returns the tape-in level at the given CPU T-state. Silence while stopped and after the end. */
     public boolean levelAt(long cpuT) {
+        if (!running) {
+            return false;
+        }
         long pos = (cpuT - startT) * rate / CPU_HZ;
         if (pos < 0 || pos >= levels.length) {
             return false;
