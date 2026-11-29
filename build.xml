@@ -56,7 +56,7 @@
         <attribute name="Main-Class" value="emulator.tvc.Main"/>
         <attribute name="Class-Path" value="."/>
       </manifest>
-      <fileset dir="." includes="rom/*.BIN" />
+      <fileset dir="." includes="rom/*.BIN,rom/*.64K" />
     </jar>
   </target>
   <target name="tapecodec" depends="compile">
