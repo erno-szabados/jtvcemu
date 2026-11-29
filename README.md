@@ -72,6 +72,7 @@ Breakpoints are set with system properties; values are hex, comma separated:
 ```sh
 java -Dtvc.break=0xc261 -jar tvc.jar        # stop before executing at PC 0xC261
 java -Dtvc.portbreak=06&3c -jar tvc.jar     # stop only when a port 06 write sets bits 5-2 (amplitude)
+java -Dtvc.break=0x0383 -Dtvc.breakdelay=10 -jar tvc.jar  # arm breakpoints 10 s after startup
 ```
 
 ### Audio output device

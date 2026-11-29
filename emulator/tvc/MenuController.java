@@ -180,9 +180,9 @@ public class MenuController implements ActionListener, ItemListener {
     private void actionCommandAbout() {
         JTextPane aboutPane = new JTextPane();
         aboutPane.setContentType("text/html");
-        aboutPane.setText("<html>Java TVC Emulator<br/>Version 0.2.0<br/>" +
+        aboutPane.setText("<html>Java TVC Emulator<br/>Version 0.3.0<br/>" +
                           "&copy;2003-2005 Hoffer G&aacute;bor<br/>" +
-                          "&copy;2013 Szabados Ern&ouml;<br/>" +
+                          "&copy;2013-2026 Szabados Ern&ouml;<br/>" +
                           "&copy;2018 Sebesty&eacute;n P&aacute;l<br/></html>");
         JOptionPane.showMessageDialog(gui.mainFrame, aboutPane, "About", JOptionPane.INFORMATION_MESSAGE);
     }
