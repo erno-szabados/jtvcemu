@@ -11,7 +11,7 @@ import java.util.Set;
  * Configured with system properties, hex values separated by commas:
  *   -Dtvc.break=12a6,0x1234   stop before executing these addresses
  *   -Dtvc.portbreak=06,05     stop after writing these ports
- *   -Dtvc.portbreak=06&3c     stop after a write to port 06 that sets any of the bits in 3c
+ *   -Dtvc.breakdelay=10       arm breakpoints only 10 seconds after startup
  *
  * When a breakpoint is hit, the CPU state is written to the log and emulation stops.
  */
@@ -19,11 +19,18 @@ public class Debugger {
     private final Set<Integer> pcBreaks = new HashSet<Integer>();
     private final Map<Integer, Integer> portBreaks = new HashMap<Integer, Integer>();
     private final Log log = Log.getInstance();
+    private final long armTime;
     private String portHitReason;
 
     public Debugger() {
         parse(System.getProperty("tvc.break"), pcBreaks);
         parsePorts(System.getProperty("tvc.portbreak"));
+        long delayMs = Long.parseLong(System.getProperty("tvc.breakdelay", "0")) * 1000L;
+        armTime = System.currentTimeMillis() + delayMs;
+    }
+
+    private boolean armed() {
+        return System.currentTimeMillis() >= armTime;
     }
 
     private static void parse(String list, Set<Integer> out) {
@@ -64,12 +71,12 @@ public class Debugger {
     }
 
     public boolean isPCBreakpoint(int pc) {
-        return pcBreaks.contains(pc);
+        return pcBreaks.contains(pc) && armed();
     }
 
     public void onPortWrite(int port, int value) {
         Integer mask = portBreaks.get(port);
-        if (portHitReason == null && mask != null && (value & mask) != 0) {
+        if (portHitReason == null && mask != null && (value & mask) != 0 && armed()) {
             portHitReason = "port write " + hex(port, 2) + " <== 0x" + hex(value, 2);
         }
     }
@@ -92,6 +99,14 @@ public class Debugger {
             bytes.append(hex(memory.getByte((pc + i) & 0xffff), 2)).append(' ');
         }
         log.write(bytes.toString());
+        StringBuilder stack = new StringBuilder("Stack at SP: ");
+        int sp = z80.SP.r;
+        for (int i = 0; i < 24; i++) {
+            int addr = (sp + i * 2) & 0xffff;
+            int word = memory.getByte(addr) | (memory.getByte((addr + 1) & 0xffff) << 8);
+            stack.append(hex(word, 4)).append(' ');
+        }
+        log.write(stack.toString());
     }
 
     private static String hex(int value, int digits) {
