@@ -83,13 +83,15 @@ public class Port {
                 // Sound control
                 soundctrl.setPitchHigh(p);
                 // Tape motor (bits 6-7): playback runs while the motor is on and resumes from its position
+                // Tape motor (bits 6-7): playback runs while the motor is on and resumes from its position
                 boolean motor = (p & 0xC0) != 0;
-                if (motor && !motorOn) {
+                boolean wasOn = motorOn;
+                motorOn = motor;
+                if (motor && !wasOn) {
                     startTape();
-                } else if (!motor && motorOn) {
+                } else if (!motor && wasOn) {
                     stopTape();
                 }
-                motorOn = motor;
                 break;
             case 0x06:
                 // Write screen mode register
