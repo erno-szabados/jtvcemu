@@ -197,7 +197,8 @@ public class Screen extends JPanel implements ComponentListener {
         IndexColorModel cm_bw = createPalette16(mono_colors);
         img_bw = new BufferedImage(IMG_XRES, IMG_YRES_H, BufferedImage.TYPE_BYTE_INDEXED, cm_bw);
 
-        setSize(CANVAS_XRES, CANVAS_YRES);
+        setPreferredSize(new Dimension(IMG_XRES, IMG_YRES));
+        setSize(IMG_XRES, IMG_YRES);
         setFocusable(true);
         setRequestFocusEnabled(true);
 
