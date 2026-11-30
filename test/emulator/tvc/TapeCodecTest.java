@@ -51,6 +51,18 @@ public class TapeCodecTest {
         assertRoundTrip(1000);
     }
 
+    @Test
+    public void nonZeroCrcSeedDecodesThroughFullSearch() throws IOException {
+        byte[] payload = new byte[300];
+        new Random(7).nextBytes(payload);
+        byte[] cas = casImage(payload);
+
+        List<TapeCodec.TapeFile> files = TapeCodec.decode(TapeCodec.encodeWav(cas, "TEST", 0x1234));
+
+        assertEquals(1, files.size());
+        assertArrayEquals(cas, files.get(0).getCas());
+    }
+
     @Test(expected = IllegalArgumentException.class)
     public void encodeRejectsBufferedImage() {
         byte[] cas = casImage(new byte[16]);

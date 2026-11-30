@@ -101,6 +101,11 @@ public final class TapeCodec {
      * @param name tape file name, at most 10 characters
      */
     public static byte[] encodeWav(byte[] cas, String name) {
+        return encodeWav(cas, name, 0);
+    }
+
+    /** Encodes with the given CRC seed. The ROM always uses seed 0; other seeds are for tests. */
+    static byte[] encodeWav(byte[] cas, String name, int seed) {
         if (cas.length < FileIO.UPM_HEADER_NONBUFFERED_DATA_START
                 || (cas[FileIO.UPM_HEADER_FILETYPE_OFFSET] & 0xFF) != FileIO.FILETYPE_NONBUFFERED) {
             throw new IllegalArgumentException("Only non-buffered CAS images are supported");
@@ -127,7 +132,7 @@ public final class TapeCodec {
         headerSectors.add(headerData);
         writer.leader(HEADER_LEADER_PERIODS);
         writer.period(SYNC_US);
-        writer.bytes(makeBlock(HEADER_BLOCK, FileIO.FILETYPE_NONBUFFERED, headerSectors, false));
+        writer.bytes(makeBlock(HEADER_BLOCK, FileIO.FILETYPE_NONBUFFERED, headerSectors, false, seed));
         writer.leader(TRAILER_PERIODS);
 
         if (prgSize > 0) {
@@ -141,14 +146,14 @@ public final class TapeCodec {
             }
             writer.leader(DATA_LEADER_PERIODS);
             writer.period(SYNC_US);
-            writer.bytes(makeBlock(DATA_BLOCK, FileIO.FILETYPE_NONBUFFERED, sectors, true));
+            writer.bytes(makeBlock(DATA_BLOCK, FileIO.FILETYPE_NONBUFFERED, sectors, true, seed));
             writer.leader(TRAILER_PERIODS);
         }
         return wavFile(writer.toByteArray());
     }
 
-    /** Writes the CRC-CCITT seed-zero block: sync byte through end mark, CRC appended low byte first. */
-    private static byte[] makeBlock(int type, int fileType, List<byte[]> sectors, boolean fileEnds) {
+    /** Writes a CRC-CCITT block with the given seed: sync byte through end mark, CRC appended low byte first. */
+    private static byte[] makeBlock(int type, int fileType, List<byte[]> sectors, boolean fileEnds, int seed) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         out.write(0);
         out.write(SYNC_BYTE);
@@ -166,7 +171,7 @@ public final class TapeCodec {
             int eof = out.size() - 1;
             byte[] raw = out.toByteArray();
             int coverStart = i == 0 ? 1 : sectorStart;
-            int crc = crc16(0, raw, coverStart, eof + 1);
+            int crc = crc16(seed, raw, coverStart, eof + 1);
             out.write(crc & 0xFF);
             out.write(crc >> 8);
         }
@@ -369,6 +374,27 @@ public final class TapeCodec {
     }
 
     /**
+     * Returns the CRC seeds that fit the block, limited to {@code allowed} when it is not null. Seed 0 is tried
+     * first, since the ROM always uses it. The full search runs only when seed 0 does not fit.
+     */
+    private static BitSet matchingSeeds(Block block, BitSet allowed) {
+        BitSet seeds = new BitSet(SEED_COUNT);
+        if (sectorsMatch(0, block)) {
+            seeds.set(0);
+        }
+        if (allowed != null) {
+            seeds.and(allowed);
+        }
+        if (seeds.isEmpty()) {
+            seeds = validSeeds(block);
+            if (allowed != null) {
+                seeds.and(allowed);
+            }
+        }
+        return seeds;
+    }
+
+    /**
      * Returns the CRC seeds (the ROM's CRC start value) for which every sector of the block checks out.
      */
     private static BitSet validSeeds(Block block) {
@@ -494,14 +520,14 @@ public final class TapeCodec {
                     sector.dataStart + 1 + nameLength + CAS_HEADER_SIZE);
             prgSize = (casHeader[2] & 0xFF) | (casHeader[3] & 0xFF) << 8;
             copyProtect = header.raw[4] & 0xFF;
-            seeds = validSeeds(header);
+            seeds = matchingSeeds(header, null);
             if (seeds.isEmpty()) {
                 throw new IOException("CRC error in header of " + name);
             }
         }
 
         void addData(Block block) throws IOException {
-            seeds.and(validSeeds(block));
+            seeds = matchingSeeds(block, seeds);
             if (seeds.isEmpty()) {
                 throw new IOException("CRC error in data block of " + name);
             }

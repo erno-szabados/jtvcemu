@@ -62,11 +62,34 @@ The writer emits, in order:
    when `OE32h` is zero, and `C = 28h` otherwise (`F98D`–`F999`).
 2. Sync: two `BCh` half-cycles (one full sync period).
 3. Sync byte `6Ah`, block type, file type, copy-protect, sector count, then the
-   per-sector bytes and CRC. The CRC is seeded from `OB6Fh`.
+   per-sector bytes and CRC. The CRC is seeded from `0B6Fh` (see section 4a).
 4. Trailer: `B = 05h`, `C = 01h` (5 full periods).
 
 The sector writes use the same `sub_fa3dh` byte writer as the read side, so the CRC
 rules in [cassette-loading.md](./cassette-loading.md), section 5 apply to writing too.
+
+## 4a. CRC seed
+
+The per-bit CRC step `FAF7` works on the shadow register `HL'`. The block writer
+(`F9A5`, and again at `F9D6` for the data sector) loads `HL'` from the 16-bit word at
+`0B6Fh` before emitting the block fields. The read side loads it the same way
+(`F82A`, `F864`).
+
+Every store to `0B6Fh` in `TVC12_D7.BIN` writes `0000h`:
+
+| Address | Code | Context |
+|---|---|---|
+| `F448` | `ld hl,0000h` / `ld (0B6Fh),hl` | Routine at `F445` |
+| `F58F` | `ld hl,0000h` / `ld (0B6Fh),hl` | Routine at `F58C` |
+| `F71D` | `ld hl,0000h` / `ld (0B6Fh),hl` | Setup in `F707`–`F725` |
+
+Nothing writes a non-zero value there, and the CRC result is never stored back.
+The seed is therefore always `0000h` for ROM-written tapes. The encoder uses seed 0
+(`TapeCodec.encodeWav`, `crc16(0, ...)`).
+
+This was established by static disassembly. It has not yet been checked by decoding
+a tape with a non-zero seed. The label `muddle` used in discussion is not a symbol
+in the ROM; the address is `0B6Fh`.
 
 ## 5. Leader count (open question)
 
@@ -95,6 +118,7 @@ toggle, so the silence before the ROM starts writing is no longer included.
 - Port `50h` writes must be captured with `cpu.t` at the moment of the write.
   The interrupt pacing then gives the correct tone spacing without extra modelling.
 - The captured levels can be rendered to 44100 Hz samples and passed to the
-  existing `TapeCodec` decoder. The seed search in `TapeCodec` should then recover
-  the CRC seed, as it does for the reference WAV.
+  existing `TapeCodec` decoder. The ROM's CRC seed is always `0000h` (section 4a),
+  so `TapeCodec` tries seed 0 first for each block. It runs the full 65,536-seed
+  search only when seed 0 does not fit, which keeps non-standard tapes readable.
 - The output format is a WAV recording, which round-trips through `TapeCodec`.
