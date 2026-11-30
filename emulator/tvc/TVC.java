@@ -3,6 +3,9 @@ package emulator.tvc;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
 
 /**
  * @author Gabor
@@ -10,9 +13,21 @@ import java.nio.file.Files;
  * Top-level class for the emulated computer.
  *
  * Singleton.
+ *
+ * The emulated machine is owned by a single emulator thread. Other threads (the GUI) never touch
+ * the machine state directly; they queue work with {@link #post(Runnable)} or
+ * {@link #runOnEmulator(EmulatorTask)}, which the emulator thread runs between CPU instructions.
  */
 public class TVC implements Runnable {
 
+    /** Work that must run on the emulator thread. */
+    public interface EmulatorTask {
+        void execute() throws IOException;
+    }
+
+    private static final long PAUSE_POLL_MS = 5;
+    private static final long NS_PER_T_STATE = 320;             // Z80 clock 3.125 MHz
+    private static final long MAX_PACE_LAG_NS = 100000000L;     // restart pacing after falling 100 ms behind
     private Memory memory;
     private Z80 z80;
     private Port port;
@@ -23,9 +38,10 @@ public class TVC implements Runnable {
     private Sound soundhw;
     private Debugger debugger;
     private static TVC instance = null;
-    public boolean running;
-    public boolean WarmReset;
-    public boolean ColdReset;
+    private volatile boolean running;
+    private volatile boolean paused;
+    private volatile Thread emulatorThread;
+    private final ConcurrentLinkedQueue<Runnable> commands = new ConcurrentLinkedQueue<Runnable>();
 
 
     public Screen getScreen() {
@@ -52,29 +68,95 @@ public class TVC implements Runnable {
         return soundhw;
     }
 
+    public Keyboard getKeyboard() {
+        return keyboard;
+    }
+
     /**
-     * Inserts a cassette WAV recording into the tape input. The tape starts when the motor is switched on.
+     * Inserts a cassette WAV recording into the tape input. The WAV file is parsed on the calling thread;
+     * the tape starts when the motor is switched on.
      */
     public void insertTape(File wavFile) throws IOException {
-        port.tape = TapeInput.fromWav(Files.readAllBytes(wavFile.toPath()));
-        port.startTape();
+        TapeInput tape = TapeInput.fromWav(Files.readAllBytes(wavFile.toPath()));
+        runOnEmulator(() -> {
+            port.tape = tape;
+            port.startTape();
+        });
     }
 
     public void ejectTape() {
-        port.tape = null;
+        post(() -> port.tape = null);
     }
 
+    public void requestColdReset() {
+        post(() -> reset(true));
+    }
+
+    public void requestWarmReset() {
+        post(() -> reset(false));
+    }
+
+    /** Starts the emulator thread. It runs until {@link #shutdown()}. */
     public void start() {
-        this.running = true;
-        new Thread(this).start();
+        if (emulatorThread != null) {
+            return;
+        }
+        running = true;
+        emulatorThread = new Thread(this, "emulator");
+        emulatorThread.start();
         screen.transferFocus();
     }
 
-    public void stop() {
-        this.running = false;
+    /** Suspends or resumes CPU execution. Queued commands still run while paused. */
+    public void setPaused(boolean paused) {
+        this.paused = paused;
+    }
+
+    /** Queues a command to run on the emulator thread, between CPU instructions. */
+    public void post(Runnable command) {
+        commands.add(command);
+    }
+
+    /**
+     * Runs a task on the emulator thread and waits for it to finish, rethrowing any exception it threw.
+     * Use this when the caller needs the outcome, for example to report a failed file load.
+     */
+    public void runOnEmulator(EmulatorTask task) throws IOException {
+        if (emulatorThread == null || Thread.currentThread() == emulatorThread) {
+            task.execute();
+            return;
+        }
+        FutureTask<Void> future = new FutureTask<Void>(() -> {
+            task.execute();
+            return null;
+        });
+        commands.add(future);
+        try {
+            future.get();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException("Interrupted while waiting for the emulator thread", e);
+        } catch (ExecutionException e) {
+            Throwable cause = e.getCause();
+            if (cause instanceof IOException) {
+                throw (IOException) cause;
+            }
+            if (cause instanceof RuntimeException) {
+                throw (RuntimeException) cause;
+            }
+            throw new IOException(cause);
+        }
     }
 
     public void shutdown() {
+        running = false;
+        if (emulatorThread != null) {
+            try {
+                emulatorThread.join();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
         log.write("Shutting down.");
         log.close();
         System.exit(0);
@@ -121,24 +203,42 @@ public class TVC implements Runnable {
         z80.reset();
     }
 
+    private void runPendingCommands() {
+        Runnable command;
+        while ((command = commands.poll()) != null) {
+            try {
+                command.run();
+            } catch (RuntimeException e) {
+                log.write("Emulator command failed: " + e);
+            }
+        }
+    }
+
+    private static void sleepQuietly(long ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+        }
+    }
+
     public void run() {
-        long instCount, lastWaitT;
-        long m1, lastWaitMills;
+        long instCount;
+        long m1, paceStartNs;
+        long paceStartT;
         long t0;
         double d1, d2;
         Thread.currentThread().setPriority(Thread.MIN_PRIORITY);
         soundhw.Open();
         z80.t = 0;
         instCount = 0;
-        lastWaitT = 0;
-        lastWaitMills = System.currentTimeMillis();
-        m1 = lastWaitMills;
+        paceStartNs = System.nanoTime();
+        paceStartT = z80.t;
+        m1 = System.currentTimeMillis();
         while (running) {
-
-            if (ColdReset || WarmReset) {
-                reset(ColdReset);
-                ColdReset = false;
-                WarmReset = false;
+            runPendingCommands();
+            if (paused) {
+                sleepQuietly(PAUSE_POLL_MS);
+                continue;
             }
             t0 = z80.t;
             if (screen.getCursorInt() == 0 || soundhw.isIntPending()) {
@@ -146,36 +246,31 @@ public class TVC implements Runnable {
             }
             if (debugger.isPCBreakpoint(z80.PC.r)) {
                 debugger.dump("PC breakpoint", z80, memory);
-                running = false;
+                paused = true;
                 continue;
             }
-            running = z80.run();
+            // An unknown opcode pauses emulation, as a breakpoint does.
+            if (!z80.run()) {
+                paused = true;
+            }
             if (debugger.hasPortHit()) {
                 debugger.dump(debugger.getPortHitReason(), z80, memory);
-                running = false;
+                paused = true;
             }
             instCount++;
             int mcycles = (int)(z80.t - t0);
             soundhw.run(mcycles);
-            boolean screen_ready = screen.run(mcycles);
-            /*
-             * Z80 frequency: 3.125Mhz ==> 3125000 T Cycle/s
-             * 10 ms ==> 31250 T Cycle
-             * 20 ms ==> 62500 T Cycle
-             */
-            if (!soundhw.AudioPlay && screen_ready) {
-                long cputime_ms = (z80.t - lastWaitT) / 3125;
-                lastWaitT = z80.t;
-                long h = cputime_ms - (System.currentTimeMillis() - lastWaitMills);
-                if (h > 20) h = 20;
-                if (h < 1 ) h = 1;
-                lastWaitMills = System.currentTimeMillis();
-                if ( h > 0) {
-                  try {
-                    Thread.sleep( h);
-                  } catch (Exception e) {
-                  }
-               }
+            screen.run(mcycles);
+            // Emulated time advances by T-states, so the emulator runs at the Z80 clock rate
+            // whether or not audio is available. Sleep only while ahead of real time.
+            long emuNs = (z80.t - paceStartT) * NS_PER_T_STATE;
+            long aheadNs = emuNs - (System.nanoTime() - paceStartNs);
+            if (aheadNs < -MAX_PACE_LAG_NS) {
+                // Behind by too much (after a pause or a slow host): restart the clock instead of bursting.
+                paceStartNs = System.nanoTime();
+                paceStartT = z80.t;
+            } else if (aheadNs >= 1000000L) {
+                sleepQuietly(aheadNs / 1000000L);
             }
         }
 

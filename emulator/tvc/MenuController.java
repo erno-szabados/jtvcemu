@@ -96,7 +96,7 @@ public class MenuController implements ActionListener, ItemListener {
                     e.getActionCommand().substring(GUI.ACTIONCOMMAND_MACHINE_PREFIX.length()));
             if (gui.tvc.getFileIO().setMachine(machine)) {
                 log.write("Machine set to " + machine.label + "; cold reset to apply");
-                gui.tvc.ColdReset = true;
+                gui.tvc.requestColdReset();
             }
         } else if (GUI.ACTIONCOMMAND_VTDOS_CARTRIDGE.equals(e.getActionCommand())) {
             JCheckBoxMenuItem item = (JCheckBoxMenuItem) e.getSource();
@@ -104,9 +104,9 @@ public class MenuController implements ActionListener, ItemListener {
                 log.write("VTDOS cartridge " + (item.isSelected() ? "enabled" : "disabled") + "; takes effect on reset");
             }
         } else if (GUI.ACTIONCOMMAND_RESET_COLD.equals(e.getActionCommand())) {
-            gui.tvc.ColdReset = true;
+            gui.tvc.requestColdReset();
         } else if (GUI.ACTIONCOMMAND_RESET_WARM.equals(e.getActionCommand())) {
-            gui.tvc.WarmReset = true;
+            gui.tvc.requestWarmReset();
         } else if (GUI.ACTIONCOMMAND_TRACE_ENABLE.equals(e.getActionCommand())) {
             gui.TraceButtonsEnable();
         } else if (GUI.ACTIONCOMMAND_ABOUT.equals(e.getActionCommand())) {
@@ -194,7 +194,6 @@ public class MenuController implements ActionListener, ItemListener {
 
         log.write("actionCommandSaveBinary");
         try {
-            gui.tvc.stop();
             MaskFormatter df = new MaskFormatter("HHHH");
 
             JFormattedTextField offsetField = new JFormattedTextField(df);
@@ -236,7 +235,7 @@ public class MenuController implements ActionListener, ItemListener {
                     Memory.Page page = gui.tvc.getMemory().getPageByName(pageName);
 
                     File file = fc.getSelectedFile();
-                    gui.tvc.getFileIO().saveBinary(file.getAbsolutePath(), page, offset, size);
+                    gui.tvc.runOnEmulator(() -> gui.tvc.getFileIO().saveBinary(file.getAbsolutePath(), page, offset, size));
                     memPath = file.getParent();
                     prefs.put(MEM_DIR_KEY, memPath);
                     prefs.flush();
@@ -249,7 +248,6 @@ public class MenuController implements ActionListener, ItemListener {
         } catch (BackingStoreException bse) {
             log.write(bse.getMessage());
         } finally {
-            gui.tvc.start();
             gui.screen.requestFocusInWindow();
         }
     }
@@ -260,7 +258,6 @@ public class MenuController implements ActionListener, ItemListener {
     private void actionCommandLoadBinary() {
         log.write("actionCommandLoadBinary");
         try {
-            gui.tvc.stop();
             String memPath = prefs.get(MEM_DIR_KEY, System.getProperty("user.home"));
             log.write("Load Binary:" + memPath);
             final JFileChooser fc = new JFileChooser(new File(memPath));
@@ -297,7 +294,7 @@ public class MenuController implements ActionListener, ItemListener {
                     Memory.Page page = gui.tvc.getMemory().getPageByName(pageName);
 
                     File file = fc.getSelectedFile();
-                    gui.tvc.getFileIO().loadBinary(file.getAbsolutePath(), page, offset);
+                    gui.tvc.runOnEmulator(() -> gui.tvc.getFileIO().loadBinary(file.getAbsolutePath(), page, offset));
                     // Save the last used path
                     memPath = file.getParent();
                     prefs.put(MEM_DIR_KEY, memPath);
@@ -311,14 +308,12 @@ public class MenuController implements ActionListener, ItemListener {
         } catch (BackingStoreException bse) {
             log.write(bse.getMessage());
         } finally {
-            gui.tvc.start();
             gui.screen.requestFocusInWindow();
         }
     }
 
     private void actionCommandLoadCas() {
         try {
-            gui.tvc.stop();
             String casPath = prefs.get(CAS_DIR_KEY, System.getProperty("user.home"));
             log.write("Load CAS:" + casPath);
             final JFileChooser fc = new JFileChooser(new File(casPath));
@@ -331,7 +326,7 @@ public class MenuController implements ActionListener, ItemListener {
             int ret = fc.showOpenDialog(gui.mainFrame);
             if (ret == JFileChooser.APPROVE_OPTION) {
                 File file = fc.getSelectedFile();
-                gui.tvc.getFileIO().loadCAS(file.getCanonicalPath());
+                gui.tvc.runOnEmulator(() -> gui.tvc.getFileIO().loadCAS(file.getCanonicalPath()));
                 casPath = file.getParent();
                 prefs.put(CAS_DIR_KEY, casPath);
                 prefs.flush();
@@ -342,14 +337,13 @@ public class MenuController implements ActionListener, ItemListener {
         } catch (BackingStoreException bse) {
             log.write("Could not save last used path: " + bse.getMessage());
         } finally {
-            gui.tvc.start();
+            //log.write("Saving path:" + casPath + ":" + prefs.absolutePath());
             gui.screen.requestFocusInWindow();
         }
     }
 
     private void actionCommandInsertTape() {
         try {
-            gui.tvc.stop();
             String tapePath = prefs.get(TAPE_DIR_KEY, System.getProperty("user.home"));
             final JFileChooser fc = new JFileChooser(new File(tapePath));
             fc.setFileSelectionMode(JFileChooser.FILES_ONLY);
@@ -371,7 +365,6 @@ public class MenuController implements ActionListener, ItemListener {
         } catch (BackingStoreException bse) {
             log.write("Could not save last used path: " + bse.getMessage());
         } finally {
-            gui.tvc.start();
             gui.screen.requestFocusInWindow();
         }
     }
@@ -390,7 +383,6 @@ public class MenuController implements ActionListener, ItemListener {
 
     private void actionCommandOpenSD(int con) {
         try {
-            gui.tvc.stop();
             String imgPath = prefs.get(CAS_DIR_KEY, System.getProperty("user.home"));
             log.write("Open SD image:" + imgPath);
             final JFileChooser fc = new JFileChooser(new File(imgPath));
@@ -411,7 +403,7 @@ public class MenuController implements ActionListener, ItemListener {
                              SDcard.SD_STATE_IMG_NONSTD :
                              SDcard.SD_STATE_INSERTED;
                 SDcartridge SDcart = (SDcartridge)gui.tvc.getMemory().CART;
-                SDcart.OpenDiskImage(fname, state, con);
+                gui.tvc.runOnEmulator(() -> SDcart.OpenDiskImage(fname, state, con));
                 imgPath = file.getParent();
                 prefs.put(CAS_DIR_KEY, imgPath);
                 prefs.flush();
@@ -421,7 +413,6 @@ public class MenuController implements ActionListener, ItemListener {
         } catch (BackingStoreException bse) {
             log.write("Could not save last used path: " + bse.getMessage());
         } finally {
-            gui.tvc.start();
             gui.screen.requestFocusInWindow();
         }
     }
@@ -429,13 +420,7 @@ public class MenuController implements ActionListener, ItemListener {
     public void itemStateChanged(ItemEvent e) {
         JToggleButton toggleButton = (JToggleButton) e.getSource();
         if (GUI.ACTIONCOMMAND_PAUSE.equals(toggleButton.getActionCommand())) {
-            if (toggleButton.isSelected()) {
-                gui.tvc.stop();
-            } else {
-                if (!gui.tvc.running) {
-                    gui.tvc.start();
-                }
-            }
+            gui.tvc.setPaused(toggleButton.isSelected());
         } else if (GUI.ACTIONCOMMAND_TRACE.equals(toggleButton.getActionCommand())) {
             if (toggleButton.isSelected()) {
                 gui.z80.traceCPU = 10;

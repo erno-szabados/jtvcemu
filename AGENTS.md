@@ -21,6 +21,9 @@ Headless testing
   on the classpath (for example -cp build:.).
 - Keys go through Keyboard.setMatrix(KeyEvent code, pressed). Hold each key for about
   0.15 s of emulated time (468750 T-states); the ROM reads the matrix in its interrupt handler.
+- emulator/tvc/Headless.java runs a .cas without the GUI: it waits for the ROM idle loop, presses Enter,
+  loads the file, types RUN, and prints the clock rate and audio counters. From build/:
+  java -Djava.awt.headless=true -cp .:.. emulator.tvc.Headless ../testprog/backto85.cas 20
 
 
 Build and test
@@ -57,8 +60,10 @@ Debugging and runtime options
 
 Open issues
 --------------------------
-- Open bug: double-clicking the tape file name in the chooser sometimes throws
-  ArrayIndexOutOfBoundsException (index 100, length 100) in Sound.run(), killing the TVC thread
-  (probable race with the sound thread). Not investigated yet.
+- Fixed, pending GUI verification: double-clicking the tape file name in the chooser threw
+  ArrayIndexOutOfBoundsException (index 100, length 100) in Sound.run(). Cause: TVC.start()
+  created a second emulator thread on every dialog. The fix makes TVC own a single emulator
+  thread. Other threads send work through TVC.post()/TVC.runOnEmulator(), and pause is
+  TVC.setPaused(). Confirm that the tape, SD, and load/save dialogs work in the GUI.
 - The VT-DOS disk workflow (SD image 0/1 with VTDOS_CR.BIN) has not been tested end to end.
   Verify it with a blank image and a small file before relying on it.

@@ -36,10 +36,10 @@ public class KeyboardListener implements KeyListener, FocusListener {
         //Log.getInstance().write("keyCode: " + keyCode);
         switch (keyCode) {
             case KeyEvent.VK_F7:
-                if (pressed) gui.tvc.WarmReset = true;
+                if (pressed) gui.tvc.requestWarmReset();
                 break;
             case KeyEvent.VK_F8:
-                if (pressed) gui.tvc.ColdReset = true;
+                if (pressed) gui.tvc.requestColdReset();
                 break;
             case KeyEvent.VK_F11:
                 if (pressed) gui.SwitchFullScreen();

@@ -17,7 +17,7 @@ public class Port {
     Keyboard keyboard;
     public Debugger debugger;
     /** Cassette inserted in the tape deck, or null when none is inserted. */
-    public TapeInput tape;
+    public volatile TapeInput tape;
     /** CPU whose T-state counter times the tape signal. */
     public Z80 cpu;
     private boolean motor1On;

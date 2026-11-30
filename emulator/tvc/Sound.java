@@ -1,7 +1,11 @@
 package emulator.tvc;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.TimeUnit;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
 import javax.sound.sampled.*;
@@ -25,13 +29,18 @@ public class Sound {
     private int counter4bit;
     private int pitch;
     private int amp;
-    private int sampler;
+    private int sampleAcc;                              // accumulates samplingRate per T-state; a sample is due at CPU_CLOCK
+    private int droppedChunks;                          // chunks discarded because the writer was behind
+    private int emptyPolls;                             // writer found no chunk while the line was open
+    private int peakQueue;                              // largest queue depth seen
     private int sindx;
     private boolean SoundIntEn;
     private boolean SoundEn;
     private boolean intPending;
     private SourceDataLine line;
     private boolean lineOpen;
+    private AudioWriter writer;                         // drains audioQueue into the line
+    private BlockingQueue<byte[]> audioQueue;
     private byte buffer[];
     private int samplingRate;
     private int bufferMs;
@@ -40,7 +49,6 @@ public class Sound {
     private volatile boolean reopenRequested;
     private final int SAMPLE_BUFF_SIZE = 100;           // ~6.4 ms
     private final int SAMPLE_SIZE = 1;                  // Audio sample size in bytes
-    private int nsample;                                // CPU cycles for an audio sample
     public static final boolean AudioPlay = true;
 
     public void setAmp(int port6) {
@@ -60,7 +68,7 @@ public class Sound {
     public Sound() {
         SoundIntEn = false;
         SoundEn = true;
-        sampler = 0;
+        sampleAcc = 0;
         sindx  = 0;
         buffer = new byte[SAMPLE_BUFF_SIZE];
         loadSettings();
@@ -97,7 +105,6 @@ public class Sound {
     }
 
     private void updateDerived() {
-        nsample = (CPU_CLOCK + samplingRate - 1) / samplingRate;
         audioBuffSize = samplingRate * bufferMs / 1000;   // 8 bit mono: one byte per frame
     }
 
@@ -162,7 +169,7 @@ public class Sound {
     public void Open() {
         reopenRequested = false;
         updateDerived();
-        sampler = 0;
+        sampleAcc = 0;
         sindx = 0;
         if (AudioPlay) {
             //Open up audio output, using the selected sampling rate, 8 bit samples, mono, and big
@@ -187,6 +194,11 @@ public class Sound {
             int buffsize = line.getBufferSize();
             String log = String.format("Audio buffer size: %d", buffsize);
             System.out.println(log);
+
+            // Chunks wait here for the writer thread. The limit keeps the extra latency near bufferMs.
+            audioQueue = new ArrayBlockingQueue<byte[]>(Math.max(2, audioBuffSize / SAMPLE_BUFF_SIZE));
+            writer = new AudioWriter(line, audioQueue);
+            writer.start();
         }
     }
 
@@ -211,11 +223,24 @@ public class Sound {
 
     public void Close() {
         if (AudioPlay && lineOpen) {
+            writer.stopWriting();
             line.stop();
-            line.flush();
+            line.flush();                 // releases a write the writer may be blocked in
+            try {
+                writer.join(500);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
             line.close();
+            audioQueue.clear();
             lineOpen = false;
         }
+    }
+
+    /** Audio delivery counters, for diagnosing crackle. Values are approximate while the emulator runs. */
+    public String getAudioStats() {
+        return String.format("dropped chunks=%d, empty writer polls=%d, peak queue=%d",
+                             droppedChunks, emptyPolls, peakQueue);
     }
 
     /** Sound interrupt request, set on a rising edge of the sound signal until cleared. */
@@ -256,32 +281,57 @@ public class Sound {
             }
             if (AudioPlay && lineOpen) {
                 // Generate wave for playback
-                sampler++;
-                if (sampler == nsample) {
-                    sampler = 0;
+                sampleAcc += samplingRate;
+                if (sampleAcc >= CPU_CLOCK) {
+                    sampleAcc -= CPU_CLOCK;
                     byte sample = SoundEn ? (((counter4bit & 0x08) != 0)? (byte)amp : 0) : ((byte)amp);
                     buffer[sindx++] = sample;
                     if (sindx == SAMPLE_BUFF_SIZE) {
-                        int offs = 0;
-                        do {
-                            int lineava = line.available();
-                            if (lineava > 0) {
-                                int len = (lineava > sindx) ? sindx: lineava;
-                                sindx  -= len;
-                                try {
-                                    line.write(buffer, offs, len);
-                                    offs += len;
-                                } catch (Exception e) {
-                                    System.out.println("Can not write audio line.");
-                                }
-                            } else {
-                                try {
-                                  Thread.sleep(1);
-                                } catch (Exception e) {
-                                }
-                            }
-                        } while (sindx != 0);
+                        // Never block the emulator on the audio device: if the writer is behind, drop the chunk.
+                        if (audioQueue.offer(Arrays.copyOf(buffer, SAMPLE_BUFF_SIZE))) {
+                            peakQueue = Math.max(peakQueue, audioQueue.size());
+                        } else {
+                            droppedChunks++;
+                        }
+                        sindx = 0;
                     }
+                }
+            }
+        }
+    }
+
+    /** Writes queued audio chunks to the line, so blocking writes stay off the emulator thread. */
+    private final class AudioWriter extends Thread {
+        private final SourceDataLine line;
+        private final BlockingQueue<byte[]> queue;
+        private volatile boolean running = true;
+
+        AudioWriter(SourceDataLine line, BlockingQueue<byte[]> queue) {
+            super("TVC audio writer");
+            setDaemon(true);
+            this.line = line;
+            this.queue = queue;
+        }
+
+        void stopWriting() {
+            running = false;
+        }
+
+        @Override
+        public void run() {
+            while (running) {
+                try {
+                    byte[] chunk = queue.poll(20, TimeUnit.MILLISECONDS);
+                    if (chunk != null) {
+                        line.write(chunk, 0, chunk.length);
+                    } else {
+                        emptyPolls++;
+                    }
+                } catch (InterruptedException e) {
+                    return;
+                } catch (RuntimeException e) {
+                    System.out.println("Can not write audio line.");
+                    return;
                 }
             }
         }
