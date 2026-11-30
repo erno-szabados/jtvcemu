@@ -4,16 +4,6 @@ This note summarizes what has been established about the TVC cassette format,
 the ROM routines that read it, and the CRC. It is meant for anyone who needs
 to change cassette loading or to write a CAS/WAV converter.
 
-Sources:
-
-- `docs/fileformats.txt` (user-provided, Hungarian): tape timing, block layout, CAS header.
-- `docs/casettefuncs.txt` and `docs/casfuncs-rom.txt` (user-provided): cassette jump table, CAS-OPEN routine.
-- `testprog/CENTAURY_eredeti_8bit_wav.wav`: original 8-bit tape recording, used as the reference.
-- `testprog/CENTAURY.CAS`: CAS file that the reference tape contains.
-- `rom/TVC12_D7.BIN`: disassembled with `z80dasm`. Routine addresses below use the
-  ROM address (`F77Bh`). In the disassembly listing the same code appears 0xE000 lower
-  (`177Bh`), so the listing is not at the ROM address.
-
 ## 1. Hardware interface
 
 From the user's hardware notes (not yet implemented in the emulator):
@@ -179,12 +169,12 @@ System variables used by the cassette code:
 | `OD14` | File type of the open file. |
 | `0C05` | Read buffer. Length-prefixed name, then data. |
 
-Error codes used by the open routine (from `docs/casfuncs-rom.txt`):
+Error codes used by the open routine
 `EBh` (file already open), `E6h` (write-protected), `F5h` (CTRL+ESC pressed).
 
 ## 7. Errors and the SAVE failure (`system error 169`)
 
-- Cassette error codes `E5h`–`ECh` (from `docs/casettefuncs.txt`) do not include 169.
+- Cassette error codes `E5h`–`ECh` do not include 169.
 - Error 169 (`A9h`) is raised by the VTDOS/SYS layer, not the tape routines.
   The chain runs `E9FBh` → `FBEEh` → `E8C7h`, and `E9FBh` only accepts device
   codes `50h` and `60h`.
@@ -224,11 +214,6 @@ The emulator plays a WAV back through `TapeInput` (T-state to sample mapping at
 `CPU_HZ = 3125000`). Port `59h` bit 5 reports the level, and port `05h` bits 6–7
 start and pause playback.
 
-## 10. Resolved: `CASIO.wav` CRC error (system error 234)
-
-`cas2wav` output (`CASIO.wav`, `CENTAURY_FROMCAS.WAV`) loaded with CRC error 234 after
-about 10 s of tape read, although the WAVs were correct (another emulator loads them).
-The cause was the sound interrupt timing in `Sound.java`, not the encoder.
 
 How the ROM times a bit (`F938`):
 
@@ -248,4 +233,4 @@ The hardware (and MAME's TVC sound device) raises the interrupt once per tone pe
 one comes `16 x (4096 - pitch)` T (576 T here) after a divider reset. `Sound.run` now sets the
 interrupt request on the 4-bit divider wrap-around instead. `SoundTest` covers it.
 
-Verified: `CASIO.wav` and `CENTAURY_FROMCAS.WAV` load completely; the original recording loads as before.
+Verified: `testprog/CENTAURY_eredeti_8bit_wav.wav` load completely;
