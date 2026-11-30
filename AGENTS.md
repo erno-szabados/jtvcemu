@@ -22,24 +22,43 @@ Headless testing
 - Keys go through Keyboard.setMatrix(KeyEvent code, pressed). Hold each key for about
   0.15 s of emulated time (468750 T-states); the ROM reads the matrix in its interrupt handler.
 
-Tape loading (open issues)
+
+Build and test
+--------------
+- `ant` compiles into build/ (default target). `ant dist` writes dist/tvc.jar with the ROM
+  files included. `ant run` builds and starts the emulator. `ant tapecodec` writes
+  dist/tapecodec.jar. `ant clean` removes build/ and dist/.
+- Sources are compiled with encoding ISO-8859-2. Keep this when editing or adding files.
+- `ant test` compiles test/ with release 8 and runs emulator.tvc.MC6845Test,
+  Z80ExerciserTest and TapeCodecTest. It fails if lib/junit-4.13.2.jar or
+  lib/hamcrest-core-1.3.jar is missing. Z80ExerciserTest needs lib/zexdoc.com (passed as
+  -Dzexdoc.com) and takes a few minutes. Setup download commands are in README.md, Testing.
+- The ZEXDOC run does not cover undocumented DD/FD-prefixed ALU operations on B/C/D/E/A
+  with IX/IY. These are not implemented, and programs that use them halt the emulator.
+
+Source map
+----------
+- emulator/tvc/TVC.java: machine setup and the main run loop.
+- emulator/tvc/Z80.java: CPU. emulator/tvc/MC6845.java: CRT controller.
+- emulator/tvc/Port.java: I/O ports, including the tape motor bits (port 05h).
+- emulator/tvc/Keyboard.java: keyboard matrix (setMatrix).
+- emulator/tvc/Sound.java: sound output and sound interrupt.
+- emulator/tvc/TapeInput.java, TapeCodec.java: WAV tape input and tape codec.
+- emulator/tvc/SDcard.java, SDcartridge.java: SD card images and the VT-DOS cartridge.
+- emulator/tvc/GUI.java: Swing window, footer status, menus.
+- emulator/tvc/Main.java: entry point (Main-Class in dist/tvc.jar).
+
+Debugging and runtime options
+-----------------------------
+- Breakpoints: -Dtvc.break, -Dtvc.portbreak and -Dtvc.breakdelay. Usage is in README.md,
+  Debugging. A hit writes registers, PC and the 16 bytes at PC to tvc.log.
+- -Dtvc.audio.mixer selects the audio device at startup. See the headless notes above, since
+  Sound.Open needs an audio device.
+
+Open issues
 --------------------------
-- The tape position is zeroed at WAV insertion. Playback runs while the motor (port 05h bits 6-7)
-  is on: motor-off pauses it, motor-on resumes from the current position (see TapeInput.java and
-  Port.java). If the motor is already running at insertion, playback starts immediately.
-  Reset does not touch the tape (matches hardware).
-- The autoloader (CENTAURY) shows Searching / Reading: CENTAURY, then the animation, then keeps
-  loading. The load now completes without CRC errors (earlier System error 234 came from the
-  motor-restart bug). The end state fills the screen with red vertical bars, probably a separate
-  screen or program issue, not tape. No "ok" appears for autoloader programs.
-- Generated WAVs (cas2wav) used to fail with CRC error 234. Cause: the sound interrupt fired 8 x N T
-  after a divider reset (port 5Bh) instead of 16 x N T, so the ROM's ei;halt bit-timing sync did not
-  wait. Fixed in Sound.java; see docs/cassette-loading.md section 10.
-- The footer status shows [T] (tape loaded), [C:MM:SS] (tape position) and [M1]/[M2] (motor on).
-- TODO: tell the user in the status bar when a reset leaves the tape position unchanged.
 - Open bug: double-clicking the tape file name in the chooser sometimes throws
   ArrayIndexOutOfBoundsException (index 100, length 100) in Sound.run(), killing the TVC thread
   (probable race with the sound thread). Not investigated yet.
-- Footer status jumped when the motor indicator appeared or vanished, because the label width
-  followed its text. The label is now fixed to the widest status text (GUI.java). Not yet
-  confirmed in the GUI.
+- The VT-DOS disk workflow (SD image 0/1 with VTDOS_CR.BIN) has not been tested end to end.
+  Verify it with a blank image and a small file before relying on it.

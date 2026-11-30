@@ -20,39 +20,18 @@
 
 ### Building
 
-Building the Project with Ant
+The project uses Apache Ant (see `build.xml` at the project root). You need:
 
-This project uses Apache Ant for its build process. You'll find the build configuration in the build.xml file at the project's root.
-Prerequisites
+- Apache Ant (https://ant.apache.org/bindownload.cgi)
+- A JDK 8 or higher
 
-Apache Ant: Make sure you have Ant installed and configured on your system. You can download it from https://ant.apache.org/bindownload.cgi and follow their installation instructions.
-Java Development Kit (JDK): A compatible JDK is essential for compiling and running the Java code.
+From the project root:
 
-#### How to Build
-
-Navigate to the Project Root: Open your terminal or command prompt and change your current directory to the project's root, where build.xml is located.
-```Bash
-
-cd /path/to/your/project
-```
-Run Ant: Execute the ant command. By default, Ant will look for build.xml and run its default target (usually named build or all).
-```Bash
-
-ant
-```
-This command typically compiles the Java source code, creates JAR files, and performs any other defined build tasks.
-
-Specific Targets (Optional): Your build.xml file might define various targets for different actions (e.g., clean to remove compiled files, test to run tests, javadoc to generate documentation). You can execute a specific target by providing its name:
-```Bash
-
-ant clean
-ant test
-ant javadoc
-```
-To see a list of available targets, you can often run:
-```Bash
-
-ant -p
+```sh
+ant           # compile into build/
+ant dist      # build dist/tvc.jar
+ant run       # build and start the emulator
+ant clean     # remove build/ and dist/
 ```
 
 ### Running
@@ -60,10 +39,8 @@ ant -p
 After compiling, you can run the emulator from the command line:
 
 ```sh
-java -jar tvc.jar
+java -jar dist/tvc.jar
 ```
-
-Replace `bin` with your actual build output directory if different.
 
 ### Debugging
 
@@ -87,6 +64,23 @@ java -Dtvc.audio.mixer="NVidia [plughw:1,3]" -jar tvc.jar
 
 When a breakpoint is hit, emulation stops and the registers, the PC, and the 16 bytes at PC are written to the log (`tvc.log`). A port breakpoint without a mask stops on any write to that port.
 
+### SD card images and VT-DOS
+
+The emulated SD cartridge mounts a file as the contents of an SD card, which VT-DOS uses as a floppy-style disk. To use it:
+
+1. Enable VT-DOS. This loads `VTDOS_CR.BIN` into the cartridge ROM. With VT-DOS disabled, the cartridge ROM is cleared.
+2. Choose **File → Open SD image 0** (or **image 1**) and select the image file. Emulation pauses while the dialog is open.
+3. Work with the files from VT-DOS on the TVC, as with a floppy.
+
+Image types:
+
+- `.dsk`: a FAT12 floppy image (360K or 720K), as described in `docs/fileformats.txt`. The emulator patches the FAT boot signature in sector 0 so the volume is recognized.
+- `.img` and other files: a raw SD card image, used as-is.
+
+Because the image is an ordinary file, you can edit it on the PC after closing the emulator. The `.CAS` tape format can be stored on such a disk to move programs from the PC to the TVC.
+
+The VT-DOS disk workflow has not been tested end to end. Try it with a blank image and a small file before relying on it.
+
 ### Testing
 
 The Z80 CPU is tested with the ZEXDOC instruction exerciser, run on the emulated CPU through JUnit 4. Setup, once:
@@ -108,11 +102,6 @@ The run takes a few minutes and prints one line per ZEXDOC group. To use a diffe
 
 Known gap: the emulator does not implement all undocumented DD/FD-prefixed instructions (mainly ALU operations on B/C/D/E/A with IX/IY). ZEXDOC does not exercise them, so `ant test` passes without covering them. Programs that use these opcodes will halt the emulator.
 
-## Project Structure
-
-- `emulator/tvc/` — Main emulator source code, including hardware emulation (e.g., Z80 CPU, MC6845 CRTC)
-- `README.md` — Project overview (this file)
-
 ## Status
 
 The project is under sporadic development.
@@ -129,6 +118,8 @@ Recent updates include:
 ## Contribution
 
 Contributions are welcome! Please open issues or pull requests for bug fixes, features, or suggestions.
+
+If you use an AI coding agent, see [AGENTS.md](AGENTS.md) for build, test, and debugging notes.
 
 ## Emulator License
 Copyright 2003-2025  Gabor Hoffer, Erno Szabados, Pal Sebestyen
