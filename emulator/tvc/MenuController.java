@@ -11,6 +11,7 @@ import java.awt.event.ItemListener;
 import java.awt.Dimension;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.List;
@@ -87,6 +88,11 @@ public class MenuController implements ActionListener, ItemListener {
         } else if (GUI.ACTIONCOMMAND_EJECT_TAPE.equals(e.getActionCommand())) {
             gui.tvc.ejectTape();
             log.write("Tape ejected");
+        } else if (GUI.ACTIONCOMMAND_START_TAPE_RECORDING.equals(e.getActionCommand())) {
+            gui.tvc.startTapeRecording();
+            log.write("Tape recording started");
+        } else if (GUI.ACTIONCOMMAND_STOP_TAPE_RECORDING.equals(e.getActionCommand())) {
+            actionCommandStopTapeRecording();
         } else if (GUI.ACTIONCOMMAND_OPEN_SD0.equals(e.getActionCommand())) {
             actionCommandOpenSD(0);
         } else if (GUI.ACTIONCOMMAND_OPEN_SD1.equals(e.getActionCommand())) {
@@ -338,6 +344,43 @@ public class MenuController implements ActionListener, ItemListener {
             log.write("Could not save last used path: " + bse.getMessage());
         } finally {
             //log.write("Saving path:" + casPath + ":" + prefs.absolutePath());
+            gui.screen.requestFocusInWindow();
+        }
+    }
+
+    private void actionCommandStopTapeRecording() {
+        try {
+            byte[] wav = gui.tvc.stopTapeRecording();
+            if (wav == null) {
+                log.write("No tape recording in progress");
+                return;
+            }
+            String tapePath = prefs.get(TAPE_DIR_KEY, System.getProperty("user.home"));
+            final JFileChooser fc = new JFileChooser(new File(tapePath));
+            fc.setFileSelectionMode(JFileChooser.FILES_ONLY);
+            fc.setDialogTitle("Save cassette WAV recording.");
+            fc.setApproveButtonText("Save");
+            FileFilter filter = new FileNameExtensionFilter("Cassette WAV files (*.wav)", "WAV", "wav");
+            fc.addChoosableFileFilter(filter);
+            fc.setFileFilter(filter);
+            int ret = fc.showSaveDialog(gui.mainFrame);
+            if (ret == JFileChooser.APPROVE_OPTION) {
+                File file = fc.getSelectedFile();
+                if (!file.getName().toLowerCase().endsWith(".wav")) {
+                    file = new File(file.getParentFile(), file.getName() + ".wav");
+                }
+                Files.write(file.toPath(), wav);
+                log.write("Tape recording saved: " + file.getCanonicalPath());
+                prefs.put(TAPE_DIR_KEY, file.getParent());
+                prefs.flush();
+            } else {
+                log.write("Tape recording discarded");
+            }
+        } catch (IOException ioe) {
+            log.write("Could not save tape recording: " + ioe.getMessage());
+        } catch (BackingStoreException bse) {
+            log.write("Could not save last used path: " + bse.getMessage());
+        } finally {
             gui.screen.requestFocusInWindow();
         }
     }

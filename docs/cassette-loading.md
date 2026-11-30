@@ -178,16 +178,16 @@ Error codes used by the open routine
 - Error 169 (`A9h`) is raised by the VTDOS/SYS layer, not the tape routines.
   The chain runs `E9FBh` → `FBEEh` → `E8C7h`, and `E9FBh` only accepts device
   codes `50h` and `60h`.
-- So the `tape:` device path must be implemented before `SAVE "tape:..."` can work.
+- The writing path is now implemented: port `50h` toggles are recorded and saved as
+  WAV (see `cassette-saving.md`). A GUI save/load round trip has been verified.
 
 ## 8. Known gaps
 
 - Buffered files (`filetype 01`) are not tested. Only non-buffered files
   (`11`) were in the reference recording.
 - The meaning of the 2-byte length field and the other header fields after the name is unconfirmed.
-- The writing side (CAS-CRTE, `F4CF`) has not been traced.
-- Port `50h` (tape out) is still a no-op in the emulator. Tape-in (`59h` bit 5) is wired to `TapeInput`.
 - The timing thresholds are from one recording. Other recordings may need different tolerances.
+- Recorded WAVs have not been checked against recordings made on real hardware or MAME.
 
 ## 9. Reference implementation status
 

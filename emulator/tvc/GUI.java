@@ -43,6 +43,8 @@ public class GUI {
     public static final String ACTIONCOMMAND_LOAD_CAS = "ACTIONCOMMAND_LOAD_CAS";
     public static final String ACTIONCOMMAND_INSERT_TAPE = "ACTIONCOMMAND_INSERT_TAPE";
     public static final String ACTIONCOMMAND_EJECT_TAPE = "ACTIONCOMMAND_EJECT_TAPE";
+    public static final String ACTIONCOMMAND_START_TAPE_RECORDING = "ACTIONCOMMAND_START_TAPE_RECORDING";
+    public static final String ACTIONCOMMAND_STOP_TAPE_RECORDING = "ACTIONCOMMAND_STOP_TAPE_RECORDING";
     public static final String ACTIONCOMMAND_OPEN_SD0 = "ACTIONCOMMAND_OPEN_SD0";
     public static final String ACTIONCOMMAND_OPEN_SD1 = "ACTIONCOMMAND_OPEN_SD1";
     public static final String ACTIONCOMMAND_RESET_COLD = "ACTIONCOMMAND_RESET_COLD";
@@ -115,6 +117,14 @@ public class GUI {
         itemEjectTape.setActionCommand(ACTIONCOMMAND_EJECT_TAPE);
         itemEjectTape.addActionListener(menuController);
         fileMenu.add(itemEjectTape);
+        JMenuItem itemStartTapeRecording = new JMenuItem("Start tape recording");
+        itemStartTapeRecording.setActionCommand(ACTIONCOMMAND_START_TAPE_RECORDING);
+        itemStartTapeRecording.addActionListener(menuController);
+        fileMenu.add(itemStartTapeRecording);
+        JMenuItem itemStopTapeRecording = new JMenuItem("Stop tape recording and save WAV...");
+        itemStopTapeRecording.setActionCommand(ACTIONCOMMAND_STOP_TAPE_RECORDING);
+        itemStopTapeRecording.addActionListener(menuController);
+        fileMenu.add(itemStopTapeRecording);
         fileMenu.addSeparator();
         JMenuItem itemOpenSD0 = new JMenuItem("Open SD image 0");
         itemOpenSD0.setActionCommand(ACTIONCOMMAND_OPEN_SD0);

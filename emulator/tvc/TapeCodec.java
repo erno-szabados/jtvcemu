@@ -410,7 +410,7 @@ public final class TapeCodec {
         return crc;
     }
 
-    private static byte[] wavFile(byte[] pcm) {
+    static byte[] wavFile(byte[] pcm) {
         ByteBuffer bb = ByteBuffer.allocate(44 + pcm.length).order(ByteOrder.LITTLE_ENDIAN);
         bb.put("RIFF".getBytes(StandardCharsets.US_ASCII));
         bb.putInt(36 + pcm.length);

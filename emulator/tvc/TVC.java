@@ -88,6 +88,23 @@ public class TVC implements Runnable {
         post(() -> port.tape = null);
     }
 
+    /** Starts recording the tape-out signal. Replaces any recording already in progress. */
+    public void startTapeRecording() {
+        post(() -> port.tapeOut = new TapeOutput());
+    }
+
+    /**
+     * Stops the tape-out recording and returns it as a WAV recording, or null when no recording was in progress.
+     */
+    public byte[] stopTapeRecording() throws IOException {
+        TapeOutput[] recorded = new TapeOutput[1];
+        runOnEmulator(() -> {
+            recorded[0] = port.tapeOut;
+            port.tapeOut = null;
+        });
+        return recorded[0] == null ? null : recorded[0].toWav();
+    }
+
     public void requestColdReset() {
         post(() -> reset(true));
     }

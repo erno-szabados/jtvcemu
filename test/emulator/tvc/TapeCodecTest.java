@@ -59,6 +59,29 @@ public class TapeCodecTest {
     }
 
     @Test
+    public void recordedToggleTimesDecodeToOriginalTape() throws IOException {
+        byte[] payload = new byte[300];
+        new Random(7).nextBytes(payload);
+        byte[] cas = casImage(payload);
+
+        boolean[] levels = TapeCodec.digitize(TapeCodec.parseWav(TapeCodec.encodeWav(cas, "TEST")).samples);
+        TapeOutput out = new TapeOutput();
+        boolean level = false;
+        for (int i = 0; i < levels.length; i++) {
+            if (levels[i] != level) {
+                out.toggle(i * TapeInput.CPU_HZ / TapeCodec.SAMPLE_RATE);
+                level = levels[i];
+            }
+        }
+
+        List<TapeCodec.TapeFile> files = TapeCodec.decode(out.toWav());
+
+        assertEquals(1, files.size());
+        assertEquals("TEST", files.get(0).getName());
+        assertArrayEquals(cas, files.get(0).getCas());
+    }
+
+    @Test
     public void tapeResumesFromPositionAfterMotorStop() {
         // One T-state per sample, so sample index equals T-states played
         boolean[] levels = new boolean[10];

@@ -18,6 +18,8 @@ public class Port {
     public Debugger debugger;
     /** Cassette inserted in the tape deck, or null when none is inserted. */
     public volatile TapeInput tape;
+    /** Recording of the tape-out signal, or null when not recording. Only the emulator thread changes it. */
+    public volatile TapeOutput tapeOut;
     /** CPU whose T-state counter times the tape signal. */
     public Z80 cpu;
     private boolean motor1On;
@@ -126,7 +128,10 @@ public class Port {
             case 0x55:
             case 0x56:
             case 0x57:
-                // tape output
+                // tape output: each write flips the output level
+                if (tapeOut != null && cpu != null) {
+                    tapeOut.toggle(cpu.t);
+                }
                 break;
             // palette registers (with shadow/undecoded adresses)
             case 0x60:
