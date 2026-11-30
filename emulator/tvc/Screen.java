@@ -155,6 +155,15 @@ public class Screen extends JPanel implements ComponentListener {
      * Scanline and vignette overlay, cached for the current panel size.
      */
     private BufferedImage crtOverlay;
+    /**
+     * Fraction of the previous frame kept by the phosphor persistence buffer.
+     */
+    private static final float PHOSPHOR_KEEP = 0.6f;
+    /**
+     * Accumulated frames, used for phosphor persistence. Allocated only while enabled.
+     */
+    private BufferedImage persistBuffer;
+    private boolean phosphorEnabled = false;
 
     /**
      * Initialize screen buffers and registers.
@@ -228,6 +237,24 @@ public class Screen extends JPanel implements ComponentListener {
     }
 
     /**
+     * Enable or disable phosphor persistence. Disabling frees the buffer, so
+     * enabling again starts from a black screen.
+     *
+     * @param enabled true to blend frames with the previous output
+     */
+    public void setPhosphorEnabled(boolean enabled) {
+        phosphorEnabled = enabled;
+        if (!enabled) {
+            persistBuffer = null;
+        }
+        repaint();
+    }
+
+    public boolean isPhosphorEnabled() {
+        return phosphorEnabled;
+    }
+
+    /**
      * Create indexed color model from TVC Palette colors (16 colors).
      *
      * @return
@@ -248,12 +275,42 @@ public class Screen extends JPanel implements ComponentListener {
 
     public void paint(Graphics g) {
         Graphics2D g2d = (Graphics2D) g;
+        int w = getWidth(), h = getHeight();
         g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, scalingQuality);
-        g2d.drawImage(img, 0, 0, getWidth(), getHeight(), null);
-        BufferedImage overlay = getCrtOverlay(getWidth(), getHeight());
+        BufferedImage persist = phosphorEnabled ? getPersistBuffer(w, h) : null;
+        if (persist != null) {
+            // Blend the new frame into the buffer: out = (1-keep)*frame + keep*previous
+            Graphics2D pg = persist.createGraphics();
+            pg.setRenderingHint(RenderingHints.KEY_INTERPOLATION, scalingQuality);
+            pg.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1f - PHOSPHOR_KEEP));
+            pg.drawImage(img, 0, 0, w, h, null);
+            pg.dispose();
+            g2d.drawImage(persist, 0, 0, null);
+        } else {
+            g2d.drawImage(img, 0, 0, w, h, null);
+        }
+        BufferedImage overlay = getCrtOverlay(w, h);
         if (overlay != null) {
             g2d.drawImage(overlay, 0, 0, null);
         }
+    }
+
+    /**
+     * Return the phosphor persistence buffer for the given size, allocating it
+     * when the size changes. It starts black.
+     *
+     * @param w panel width in pixels
+     * @param h panel height in pixels
+     * @return persistence buffer, or null for an empty panel
+     */
+    private BufferedImage getPersistBuffer(int w, int h) {
+        if (w <= 0 || h <= 0) {
+            return null;
+        }
+        if (persistBuffer == null || persistBuffer.getWidth() != w || persistBuffer.getHeight() != h) {
+            persistBuffer = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+        }
+        return persistBuffer;
     }
 
     /**
@@ -278,7 +335,7 @@ public class Screen extends JPanel implements ComponentListener {
                 new float[] {0.55f, 1f},
                 new Color[] {new Color(0, 0, 0, 0), new Color(0, 0, 0, 120)}));
         og.fillRect(0, 0, w, h);
-        og.setColor(new Color(0, 0, 0, 60));
+        og.setColor(new Color(0, 0, 0, 45));
         for (int r = 1; r < IMG_YRES_H; r += 2) {
             int y0 = (int) ((long) r * h / IMG_YRES_H);
             int y1 = (int) ((long) (r + 1) * h / IMG_YRES_H);

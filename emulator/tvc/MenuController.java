@@ -61,6 +61,8 @@ public class MenuController implements ActionListener, ItemListener {
             gui.screen.setScalingQuality(RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
         } else if (GUI.ACTIONCOMMAND_SCALE_SMOOTH.equals(e.getActionCommand())) {
             gui.screen.setScalingQuality(RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        } else if (GUI.ACTIONCOMMAND_PHOSPHOR.equals(e.getActionCommand())) {
+            gui.screen.setPhosphorEnabled(((JCheckBoxMenuItem) e.getSource()).isSelected());
         } else if (GUI.ACTIONCOMMAND_COLORKILL_ON.equals(e.getActionCommand())) {
             gui.screen.setColorKillEnable(0);
         } else if (GUI.ACTIONCOMMAND_COLORKILL_OFF.equals(e.getActionCommand())) {

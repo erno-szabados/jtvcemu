@@ -60,6 +60,7 @@ public class GUI {
     public static final String ACTIONCOMMAND_EXIT = "ACTIONCOMMAND_EXIT";
     public static final String ACTIONCOMMAND_SCALE_FAST = "ACTIONCOMMAND_SCALE_FAST";
     public static final String ACTIONCOMMAND_SCALE_SMOOTH = "ACTIONCOMMAND_SCALE_SMOOTH";
+    public static final String ACTIONCOMMAND_PHOSPHOR = "ACTIONCOMMAND_PHOSPHOR";
     public static final String ACTIONCOMMAND_COLORKILL_ON = "ACTIONCOMMAND_COLORKILL_ON";
     public static final String ACTIONCOMMAND_COLORKILL_OFF = "ACTIONCOMMAND_COLORKILL_OFF";
     public static final String ACTIONCOMMAND_SCREENSIZE_05X = "ACTIONCOMMAND_SCREENSIZE_05X";
@@ -195,6 +196,12 @@ public class GUI {
         itemScaleSmooth.addActionListener(menuController);
         screenMenu.add(itemScaleFast);
         screenMenu.add(itemScaleSmooth);
+        screenMenu.addSeparator();
+        JCheckBoxMenuItem itemPhosphor = new JCheckBoxMenuItem("Phosphor persistence");
+        itemPhosphor.setSelected(screen.isPhosphorEnabled());
+        itemPhosphor.setActionCommand(ACTIONCOMMAND_PHOSPHOR);
+        itemPhosphor.addActionListener(menuController);
+        screenMenu.add(itemPhosphor);
         screenMenu.addSeparator();
         JMenuItem itemColorKillOn = new JMenuItem("Color Off");
         itemColorKillOn.setActionCommand(ACTIONCOMMAND_COLORKILL_ON);
