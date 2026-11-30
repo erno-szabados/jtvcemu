@@ -13,6 +13,7 @@ import java.awt.event.ComponentEvent;
 import java.awt.event.ComponentListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.geom.Point2D;
 import java.awt.image.*;
 import java.util.Arrays;
 import javax.swing.JPanel;
@@ -150,6 +151,10 @@ public class Screen extends JPanel implements ComponentListener {
      * Customizable scaling quality.
      */
     private Object scalingQuality;
+    /**
+     * Scanline and vignette overlay, cached for the current panel size.
+     */
+    private BufferedImage crtOverlay;
 
     /**
      * Initialize screen buffers and registers.
@@ -244,6 +249,43 @@ public class Screen extends JPanel implements ComponentListener {
         Graphics2D g2d = (Graphics2D) g;
         g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, scalingQuality);
         g2d.drawImage(img, 0, 0, getWidth(), getHeight(), null);
+        BufferedImage overlay = getCrtOverlay(getWidth(), getHeight());
+        if (overlay != null) {
+            g2d.drawImage(overlay, 0, 0, null);
+        }
+    }
+
+    /**
+     * Return the scanline and vignette overlay for the given size. The overlay
+     * is rebuilt only when the size changes.
+     *
+     * @param w panel width in pixels
+     * @param h panel height in pixels
+     * @return overlay image, or null for an empty panel
+     */
+    private BufferedImage getCrtOverlay(int w, int h) {
+        if (w <= 0 || h <= 0) {
+            return null;
+        }
+        if (crtOverlay != null && crtOverlay.getWidth() == w && crtOverlay.getHeight() == h) {
+            return crtOverlay;
+        }
+        BufferedImage overlay = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D og = overlay.createGraphics();
+        float radius = (float) Math.hypot(w / 2.0, h / 2.0);
+        og.setPaint(new RadialGradientPaint(new Point2D.Float(w / 2f, h / 2f), radius,
+                new float[] {0.55f, 1f},
+                new Color[] {new Color(0, 0, 0, 0), new Color(0, 0, 0, 120)}));
+        og.fillRect(0, 0, w, h);
+        og.setColor(new Color(0, 0, 0, 60));
+        for (int r = 1; r < IMG_YRES_H; r += 2) {
+            int y0 = (int) ((long) r * h / IMG_YRES_H);
+            int y1 = (int) ((long) (r + 1) * h / IMG_YRES_H);
+            og.fillRect(0, y0, w, y1 - y0);
+        }
+        og.dispose();
+        crtOverlay = overlay;
+        return crtOverlay;
     }
 
     public void update(Graphics g) {
