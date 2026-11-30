@@ -12,8 +12,37 @@ public class TapeOutput {
     private static final int HIGH_LEVEL = 0xE0;
     private static final int LOW_LEVEL = 0x20;
 
+    private final long startT;
     private long[] toggles = new long[INITIAL_CAPACITY];
     private int count;
+    private boolean motorRunning;
+    private long runStartT;
+    private long elapsedT;
+
+    /** Creates a recording at the given CPU T-state. The counter runs only while the motor is on. */
+    public TapeOutput(long cpuT, boolean motorOn) {
+        this.startT = cpuT;
+        this.motorRunning = motorOn;
+        this.runStartT = cpuT;
+    }
+
+    /** Starts or stops the record counter at the given CPU T-state, following the tape motor. */
+    public void setMotor(long cpuT, boolean on) {
+        if (on == motorRunning) {
+            return;
+        }
+        if (on) {
+            runStartT = cpuT;
+        } else {
+            elapsedT += cpuT - runStartT;
+        }
+        motorRunning = on;
+    }
+
+    /** Returns the recorded motor-on time in CPU T-states at the given CPU T-state. */
+    public long elapsedT(long cpuT) {
+        return motorRunning ? elapsedT + cpuT - runStartT : elapsedT;
+    }
 
     /** Records a level change at the given CPU T-state. */
     public void toggle(long cpuT) {

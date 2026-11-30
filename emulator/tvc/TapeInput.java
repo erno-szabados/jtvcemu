@@ -28,13 +28,20 @@ public class TapeInput {
         return new TapeInput(parsed.rate, TapeCodec.digitize(parsed.samples));
     }
 
-    /** Resumes playback from the current position at the given CPU T-state. */
+    /** Starts playback at the given CPU T-state, when it is not already running. */
     public void start(long cpuT) {
         if (running) {
             return;
         }
         startT = cpuT;
         running = true;
+    }
+
+    /** Moves the play position by deltaT T-states from the current position, clamped to the tape. */
+    public void seek(long cpuT, long deltaT) {
+        long pos = Math.max(0, Math.min(totalT(), positionT(cpuT) + deltaT));
+        playedT = pos;
+        startT = cpuT;
     }
 
     /** Stops playback at the given CPU T-state, keeping the position for a later start. */
@@ -46,9 +53,13 @@ public class TapeInput {
         running = false;
     }
 
-    /** Returns the play position in T-states at the given CPU T-state, counting only time spent running. */
+    /** Returns the play position in T-states at the given CPU T-state, counting only time spent running and never past the end. */
     public long positionT(long cpuT) {
-        return running ? playedT + cpuT - startT : playedT;
+        return Math.min(running ? playedT + cpuT - startT : playedT, totalT());
+    }
+
+    private long totalT() {
+        return levels.length * TapeInput.CPU_HZ / rate;
     }
 
     /** Returns the tape-in level at the given CPU T-state. Silence while stopped and after the end. */

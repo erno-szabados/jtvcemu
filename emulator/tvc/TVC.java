@@ -35,6 +35,7 @@ public class TVC implements Runnable {
     private Keyboard keyboard;
     private FileIO fileIO;
     private Log log;
+    private volatile File tapeFile;
     private Sound soundhw;
     private Debugger debugger;
     private static TVC instance = null;
@@ -82,15 +83,39 @@ public class TVC implements Runnable {
             port.tape = tape;
             port.startTape();
         });
+        tapeFile = wavFile;
+    }
+
+    /** Returns the WAV file of the inserted tape, or null when no tape is inserted. */
+    public File getTapeFile() {
+        return tapeFile;
     }
 
     public void ejectTape() {
-        post(() -> port.tape = null);
+        post(() -> {
+            port.stopTape();
+            port.tape = null;
+        });
+        tapeFile = null;
+    }
+
+    /** Resumes tape playback from the current position. */
+    public void playTape() {
+        post(port::playTape);
+    }
+
+    public void stopTape() {
+        post(port::stopTape);
+    }
+
+    /** Moves the tape position by the given number of seconds (negative rewinds). */
+    public void skipTape(int seconds) {
+        post(() -> port.skipTape(seconds * TapeInput.CPU_HZ));
     }
 
     /** Starts recording the tape-out signal. Replaces any recording already in progress. */
     public void startTapeRecording() {
-        post(() -> port.tapeOut = new TapeOutput());
+        post(() -> port.tapeOut = new TapeOutput(port.cpu.t, port.isMotor1On() || port.isMotor2On()));
     }
 
     /**

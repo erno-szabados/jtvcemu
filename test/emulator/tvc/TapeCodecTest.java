@@ -77,7 +77,7 @@ public class TapeCodecTest {
         byte[] cas = casImage(payload);
 
         boolean[] levels = TapeCodec.digitize(TapeCodec.parseWav(TapeCodec.encodeWav(cas, "TEST")).samples);
-        TapeOutput out = new TapeOutput();
+        TapeOutput out = new TapeOutput(0, true);
         boolean level = false;
         for (int i = 0; i < levels.length; i++) {
             if (levels[i] != level) {
@@ -106,5 +106,14 @@ public class TapeCodecTest {
         tape.start(100);
         assertEquals(true, tape.levelAt(100));
         assertEquals(false, tape.levelAt(101));
+    }
+
+    @Test
+    public void seekClampsToTapeLength() {
+        TapeInput tape = new TapeInput(100, new boolean[100]);
+        tape.seek(0, 5 * TapeInput.CPU_HZ);
+        assertEquals(TapeInput.CPU_HZ, tape.positionT(0));
+        tape.seek(0, -10 * TapeInput.CPU_HZ);
+        assertEquals(0, tape.positionT(0));
     }
 }

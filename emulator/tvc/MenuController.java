@@ -40,6 +40,8 @@ public class MenuController implements ActionListener, ItemListener {
     // Preferences keys for File IO
     public static final String CAS_DIR_KEY = "cas_file_path";
     public static final String TAPE_DIR_KEY = "tape_file_path";
+    /** Distance moved by one Rewind or Forward press. */
+    public static final int TAPE_SKIP_SECONDS = 10;
     public static final String MEM_DIR_KEY = "mem_file_path";
     private Preferences prefs;
     private GUI gui;
@@ -93,6 +95,16 @@ public class MenuController implements ActionListener, ItemListener {
             log.write("Tape recording started");
         } else if (GUI.ACTIONCOMMAND_STOP_TAPE_RECORDING.equals(e.getActionCommand())) {
             actionCommandStopTapeRecording();
+        } else if (GUI.ACTIONCOMMAND_PLAY_TAPE.equals(e.getActionCommand())) {
+            gui.tvc.playTape();
+            log.write("Tape playing");
+        } else if (GUI.ACTIONCOMMAND_STOP_TAPE.equals(e.getActionCommand())) {
+            gui.tvc.stopTape();
+            log.write("Tape stopped");
+        } else if (GUI.ACTIONCOMMAND_REWIND_TAPE.equals(e.getActionCommand())) {
+            gui.tvc.skipTape(-TAPE_SKIP_SECONDS);
+        } else if (GUI.ACTIONCOMMAND_FORWARD_TAPE.equals(e.getActionCommand())) {
+            gui.tvc.skipTape(TAPE_SKIP_SECONDS);
         } else if (GUI.ACTIONCOMMAND_OPEN_SD0.equals(e.getActionCommand())) {
             actionCommandOpenSD(0);
         } else if (GUI.ACTIONCOMMAND_OPEN_SD1.equals(e.getActionCommand())) {

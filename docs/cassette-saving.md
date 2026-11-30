@@ -113,6 +113,17 @@ small BASIC program with Start/Stop tape recording, and the resulting WAV loaded
 with `LOAD` after trimming leading silence. The recording renders from the first
 toggle, so the silence before the ROM starts writing is no longer included.
 
+The footer has a tape deck. Rec starts recording and changes to "Stop rec", which
+opens the save dialog. Play latches playback: the tape runs only while the ROM has a
+tape motor on (port `05h`, bits 6–7), so the ROM's motor control decides when it moves.
+Stop releases Play and pauses. Rew and FF move the position back or forward by 10
+seconds, clamped to the tape. Load opens the tape chooser when no tape is inserted and
+changes to Eject once one is loaded. The Load/Eject button's tooltip shows the loaded
+WAV file. Play, Stop, Rew and FF are enabled only when a tape is inserted. Eject releases
+Play. A motor-off from the ROM pauses playback but keeps the Play latch, so the next
+motor-on resumes it. The position counter advances only while the tape streams and stops
+at the end of the tape. While recording, it advances only while a motor is on.
+
 ## 7. Implications for the emulator
 
 - Port `50h` writes must be captured with `cpu.t` at the moment of the write.

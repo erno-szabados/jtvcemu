@@ -19,8 +19,10 @@ import java.awt.Cursor;
 import java.awt.Point;
 import java.awt.Toolkit;
 import java.awt.image.*;
+import java.io.File;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.ButtonGroup;
 import javax.swing.JCheckBoxMenuItem;
@@ -45,6 +47,10 @@ public class GUI {
     public static final String ACTIONCOMMAND_EJECT_TAPE = "ACTIONCOMMAND_EJECT_TAPE";
     public static final String ACTIONCOMMAND_START_TAPE_RECORDING = "ACTIONCOMMAND_START_TAPE_RECORDING";
     public static final String ACTIONCOMMAND_STOP_TAPE_RECORDING = "ACTIONCOMMAND_STOP_TAPE_RECORDING";
+    public static final String ACTIONCOMMAND_PLAY_TAPE = "ACTIONCOMMAND_PLAY_TAPE";
+    public static final String ACTIONCOMMAND_STOP_TAPE = "ACTIONCOMMAND_STOP_TAPE";
+    public static final String ACTIONCOMMAND_REWIND_TAPE = "ACTIONCOMMAND_REWIND_TAPE";
+    public static final String ACTIONCOMMAND_FORWARD_TAPE = "ACTIONCOMMAND_FORWARD_TAPE";
     public static final String ACTIONCOMMAND_OPEN_SD0 = "ACTIONCOMMAND_OPEN_SD0";
     public static final String ACTIONCOMMAND_OPEN_SD1 = "ACTIONCOMMAND_OPEN_SD1";
     public static final String ACTIONCOMMAND_RESET_COLD = "ACTIONCOMMAND_RESET_COLD";
@@ -79,6 +85,12 @@ public class GUI {
     private static final String TAPE_STATUS_WIDEST = "[T][C:99:59][M1][M2]";
     private JLabel tapeStatus;
     private Timer tapeStatusTimer;
+    private JButton recButton;
+    private JButton playButton;
+    private JButton stopTapeButton;
+    private JButton rewindButton;
+    private JButton forwardButton;
+    private JButton loadEjectButton;
     private JToggleButton pauseButton;
     private JToggleButton traceButton;
     private boolean FullScreen;
@@ -117,6 +129,14 @@ public class GUI {
         itemEjectTape.setActionCommand(ACTIONCOMMAND_EJECT_TAPE);
         itemEjectTape.addActionListener(menuController);
         fileMenu.add(itemEjectTape);
+        JMenuItem itemPlayTape = new JMenuItem("Play tape");
+        itemPlayTape.setActionCommand(ACTIONCOMMAND_PLAY_TAPE);
+        itemPlayTape.addActionListener(menuController);
+        fileMenu.add(itemPlayTape);
+        JMenuItem itemStopTape = new JMenuItem("Stop tape");
+        itemStopTape.setActionCommand(ACTIONCOMMAND_STOP_TAPE);
+        itemStopTape.addActionListener(menuController);
+        fileMenu.add(itemStopTape);
         JMenuItem itemStartTapeRecording = new JMenuItem("Start tape recording");
         itemStartTapeRecording.setActionCommand(ACTIONCOMMAND_START_TAPE_RECORDING);
         itemStartTapeRecording.addActionListener(menuController);
@@ -233,6 +253,30 @@ public class GUI {
         tapeStatus.setPreferredSize(tapeStatus.getPreferredSize());
         tapeStatus.setText("");
         footer.add(tapeStatus);
+        recButton = new JButton("Rec");
+        recButton.setActionCommand(ACTIONCOMMAND_START_TAPE_RECORDING);
+        recButton.addActionListener(menuController);
+        footer.add(recButton);
+        rewindButton = new JButton("Rew");
+        rewindButton.setActionCommand(ACTIONCOMMAND_REWIND_TAPE);
+        rewindButton.addActionListener(menuController);
+        footer.add(rewindButton);
+        playButton = new JButton("Play");
+        playButton.setActionCommand(ACTIONCOMMAND_PLAY_TAPE);
+        playButton.addActionListener(menuController);
+        footer.add(playButton);
+        stopTapeButton = new JButton("Stop");
+        stopTapeButton.setActionCommand(ACTIONCOMMAND_STOP_TAPE);
+        stopTapeButton.addActionListener(menuController);
+        footer.add(stopTapeButton);
+        forwardButton = new JButton("FF");
+        forwardButton.setActionCommand(ACTIONCOMMAND_FORWARD_TAPE);
+        forwardButton.addActionListener(menuController);
+        footer.add(forwardButton);
+        loadEjectButton = new JButton("Load");
+        loadEjectButton.setActionCommand(ACTIONCOMMAND_INSERT_TAPE);
+        loadEjectButton.addActionListener(menuController);
+        footer.add(loadEjectButton);
         tapeStatusTimer = new Timer(250, e -> refreshTapeStatus());
         tapeStatusTimer.start();
         pauseButton = new JToggleButton("Pause");
@@ -277,16 +321,19 @@ public class GUI {
         FullScreen = false;
     }
 
-    /** Shows the tape loaded flag, motor states and the tape counter (MM:SS of play position). */
+    /** Shows the tape loaded flag, motor states and the tape counter (MM:SS of play or record time). */
     private void refreshTapeStatus() {
         Port port = tvc.getPort();
         TapeInput tape = port.tape;
+        TapeOutput recording = port.tapeOut;
         StringBuilder text = new StringBuilder();
         if (tape != null) {
             text.append("[T]");
         }
         long seconds = 0;
-        if (tape != null && port.cpu != null) {
+        if (port.cpu != null && recording != null) {
+            seconds = recording.elapsedT(port.cpu.t) / TapeInput.CPU_HZ;
+        } else if (tape != null && port.cpu != null) {
             seconds = tape.positionT(port.cpu.t) / TapeInput.CPU_HZ;
         }
         text.append(String.format("[C:%02d:%02d]", seconds / 60, seconds % 60));
@@ -297,6 +344,32 @@ public class GUI {
             text.append("[M2]");
         }
         tapeStatus.setText(text.toString());
+        refreshTapeButtons(tape != null, port.tapeOut != null);
+    }
+
+    /** Enables the tape deck buttons for the current state. Rec and Load/Eject toggle their state. */
+    private void refreshTapeButtons(boolean inserted, boolean recording) {
+        playButton.setEnabled(inserted);
+        stopTapeButton.setEnabled(inserted);
+        rewindButton.setEnabled(inserted);
+        forwardButton.setEnabled(inserted);
+        if (recording) {
+            recButton.setText("Stop rec");
+            recButton.setActionCommand(ACTIONCOMMAND_STOP_TAPE_RECORDING);
+        } else {
+            recButton.setText("Rec");
+            recButton.setActionCommand(ACTIONCOMMAND_START_TAPE_RECORDING);
+        }
+        if (inserted) {
+            loadEjectButton.setText("Eject");
+            loadEjectButton.setActionCommand(ACTIONCOMMAND_EJECT_TAPE);
+            File file = tvc.getTapeFile();
+            loadEjectButton.setToolTipText(file == null ? null : file.getPath());
+        } else {
+            loadEjectButton.setText("Load");
+            loadEjectButton.setActionCommand(ACTIONCOMMAND_INSERT_TAPE);
+            loadEjectButton.setToolTipText(null);
+        }
     }
 
     public void TraceButtonsEnable() {

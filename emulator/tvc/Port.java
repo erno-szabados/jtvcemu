@@ -24,6 +24,8 @@ public class Port {
     public Z80 cpu;
     private boolean motor1On;
     private boolean motor2On;
+    /** Set by the Play button and cleared by Stop or Eject. Playback runs only while latched and a motor is on. */
+    private boolean tapeLatched;
     private Log log;
 
     public boolean isMotor1On() {
@@ -38,16 +40,42 @@ public class Port {
         return motor1On || motor2On;
     }
 
-    /** Starts or resumes tape playback if a cassette is inserted and a motor is running. */
+    /** Starts tape playback if the Play button is latched and a motor is running. */
     public void startTape() {
-        if (motorOn() && tape != null && cpu != null) {
-            tape.start(cpu.t);
+        if (tapeLatched && motorOn()) {
+            runTape();
         }
     }
 
-    private void stopTape() {
+    /** Latches Play: playback starts when a motor runs, and stops when the motors stop. */
+    public void playTape() {
+        tapeLatched = true;
+        startTape();
+    }
+
+    /** Releases Play and pauses tape playback, keeping the position. */
+    public void stopTape() {
+        tapeLatched = false;
+        pauseTape();
+    }
+
+    /** Pauses playback, keeping the position. The Play latch is left alone, so a motor restart resumes it. */
+    private void pauseTape() {
         if (tape != null && cpu != null) {
             tape.pause(cpu.t);
+        }
+    }
+
+    /** Moves the tape position by the given number of T-states, clamped to the tape. */
+    public void skipTape(long deltaT) {
+        if (tape != null && cpu != null) {
+            tape.seek(cpu.t, deltaT);
+        }
+    }
+
+    private void runTape() {
+        if (tape != null && cpu != null) {
+            tape.start(cpu.t);
         }
     }
 
@@ -105,7 +133,10 @@ public class Port {
                 if (on && !wasOn) {
                     startTape();
                 } else if (!on && wasOn) {
-                    stopTape();
+                    pauseTape();
+                }
+                if (tapeOut != null && cpu != null && on != wasOn) {
+                    tapeOut.setMotor(cpu.t, on);
                 }
                 break;
             case 0x06:
