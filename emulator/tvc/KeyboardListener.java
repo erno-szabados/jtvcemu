@@ -34,6 +34,7 @@ public class KeyboardListener implements KeyListener, FocusListener {
         int keyCode = e.getExtendedKeyCode();
 
         //Log.getInstance().write("keyCode: " + keyCode);
+        keyboard.syncModifiers(keyCode, e.getModifiersEx());
         switch (keyCode) {
             case KeyEvent.VK_F7:
                 if (pressed) gui.tvc.requestWarmReset();

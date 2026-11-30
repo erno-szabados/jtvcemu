@@ -1,5 +1,6 @@
 package emulator.tvc;
 
+import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 
 /*
@@ -14,7 +15,7 @@ public class Keyboard {
 
     public static final int MATRIX_ROWS = 10;
     public static final int MATRIX_COLS = 8;
-    private boolean AltPressed, AltGrPressed, CtrlPressed;
+    private boolean AltPressed, AltGrPressed, CtrlPressed, ShiftPressed;
     private int matrix[];
     // For Hungarian keyboard
     private static int keyMatrixHU[] = {
@@ -103,6 +104,26 @@ public class Keyboard {
         AltPressed   = false;
         CtrlPressed  = false;
         AltGrPressed = false;
+        ShiftPressed = false;
+    }
+
+    /**
+     * Releases modifiers the host reports as up. A modifier release can be lost when the
+     * host consumes it, for example in a keyboard layout switch shortcut such as Alt+Shift.
+     *
+     * @param keyCode the key of the current event; its own modifier is left to setMatrix
+     * @param modifiers the InputEvent modifier mask of the current event
+     */
+    public void syncModifiers(int keyCode, int modifiers) {
+        if (keyCode != KeyEvent.VK_SHIFT && ShiftPressed && (modifiers & InputEvent.SHIFT_DOWN_MASK) == 0) {
+            setMatrix(KeyEvent.VK_SHIFT, false);
+        }
+        if (keyCode != KeyEvent.VK_ALT && AltPressed && (modifiers & InputEvent.ALT_DOWN_MASK) == 0) {
+            setMatrix(KeyEvent.VK_ALT, false);
+        }
+        if (keyCode != KeyEvent.VK_CONTROL && CtrlPressed && (modifiers & InputEvent.CTRL_DOWN_MASK) == 0) {
+            setMatrix(KeyEvent.VK_CONTROL, false);
+        }
     }
 
     public int getMatrixAt(int i) {
@@ -119,6 +140,8 @@ public class Keyboard {
     public void setMatrix(int keyCode, boolean pressed) {
         int row, column, i = -1;
 
+        if (keyCode == KeyEvent.VK_SHIFT) ShiftPressed = pressed;
+        if (keyCode == KeyEvent.VK_UNDEFINED) return;
         switch(keyCode) {
             case KeyEvent.VK_ALT:
                 if ((AltGrPressed && !pressed)) clearMatrix();
