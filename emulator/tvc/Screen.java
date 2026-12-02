@@ -442,11 +442,12 @@ public class Screen extends JPanel implements ComponentListener {
     }
 
     /**
-     * Read by Ports.
+     * Read by Ports, which combines this with the sound interrupt status to form the
+     * shared cursor/sound interrupt bit of port 59H/5DH.
      *
      * Mapped to IO port.
      *
-     * @return cursor/sound interrupt status.
+     * @return cursor interrupt status.
      */
     public final int getCursorInt() {
         return (CursorInt? 0x00 : 0x10);   // 0 - active

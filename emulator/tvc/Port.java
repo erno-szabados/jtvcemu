@@ -227,7 +227,11 @@ public class Port {
                 break;
             case 0x59:
             case 0x5D:
-                result = screen.getCursorInt() | screen.getColorKillEnable();
+                // Bit 4 is the shared cursor/sound interrupt status (0 = active). The ROM's IT
+                // handler tests only this single bit to decide whether to run its combined
+                // cursor/sound service routine, so it must reflect either source, not cursor alone.
+                boolean cursorOrSoundInt = (screen.getCursorInt() == 0) || soundctrl.isIntPending();
+                result = (cursorOrSoundInt ? 0x00 : 0x10) | screen.getColorKillEnable();
                 result = result | 0x0f;  // no interface card interrupt
                 if (tape != null && cpu != null && tape.levelAt(cpu.t)) {
                     result |= 0x20;  // tape in
