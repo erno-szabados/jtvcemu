@@ -67,3 +67,18 @@ Open issues
   TVC.setPaused(). Confirm that the tape, SD, and load/save dialogs work in the GUI.
 - The VT-DOS disk workflow (SD image 0/1 with VTDOS_CR.BIN) has not been tested end to end.
   Verify it with a blank image and a small file before relying on it.
+
+TVC reference material
+----------------------
+- The original manuals are not in the repo. The Hungarian manuals are scanned PDFs, and the
+  English chunks in lib/manuals/ are a local, uncommitted machine translation. Like lib/, the
+  folder is gitignored. Copy it in from the local manual store if it is missing.
+- lib/manuals/tvcrom/ is the ROM manual (disassembly and commentary). lib/manuals/tvchardver/
+  is the hardware manual (Z80A, 6845, memory map, I/O, tape). Chapter file names are in English.
+- Read a chapter for orientation only. Its text is unverified, and its listings can contain
+  OCR errors. Grep for an address (for example "CB73") and read the narrow line range.
+- Check any address, routine or byte you rely on against the ROM binaries in rom/ (disassemble
+  or dump the bytes at that address). The binaries are the authority, not the text.
+- Source lines in each chapter name the Hungarian GLM-OCR chunk they were translated from.
+  That chunk is not in the repo.
+- There is an additional document describing some details of the cassette and disk file formats in manual/fileformats.txt
