@@ -249,7 +249,7 @@ public class MenuController implements ActionListener, ItemListener {
     private void actionCommandAbout() {
         JTextPane aboutPane = new JTextPane();
         aboutPane.setContentType("text/html");
-        aboutPane.setText(Messages.format("about.text", "0.3.0"));
+        aboutPane.setText(Messages.format("about.text", "0.4.0"));
         JOptionPane.showMessageDialog(gui.mainFrame, aboutPane, Messages.get("about.title"), JOptionPane.INFORMATION_MESSAGE);
     }
 
