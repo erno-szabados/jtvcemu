@@ -13,7 +13,7 @@
     <mkdir dir="${build}"/>
   </target>
   <target name="compile" depends="init">
-  <javac srcdir="${src}" destdir="build" encoding="ISO-8859-2" excludes="test/**" />
+  <javac srcdir="${src}" destdir="build" encoding="UTF-8" excludes="test/**" />
   </target>
   <target name="test-compile" depends="compile">
     <fail message="JUnit jars missing in ${lib}; see README.">
@@ -27,7 +27,7 @@
       </condition>
     </fail>
     <mkdir dir="${test.build}"/>
-    <javac srcdir="${test.src}" destdir="${test.build}" encoding="ISO-8859-2" release="8">
+    <javac srcdir="${test.src}" destdir="${test.build}" encoding="UTF-8" release="8">
       <classpath>
         <pathelement location="${build}"/>
         <pathelement location="${junit.jar}"/>

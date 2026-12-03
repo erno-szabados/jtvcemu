@@ -19,11 +19,11 @@ public class Keyboard {
     private int matrix[];
     // For Hungarian keyboard
     private static int keyMatrixHU[] = {
-        // Row 0 -> 4, 1, Õ, 6, 0, 2, 3, 5
+        // Row 0 -> 4, 1, √ç, 6, 0, 2, 3, 5
         KeyEvent.VK_4, KeyEvent.VK_1, 0x10000ED, KeyEvent.VK_6,
         KeyEvent.VK_0, KeyEvent.VK_2, KeyEvent.VK_3, KeyEvent.VK_5,
 
-        // Row 1 -> 7, ÷, ”, *, ‹, 9, 8, ^
+        // Row 1 -> 7, √ñ, √ì, *, √ú, 9, 8, ^
         KeyEvent.VK_7, 0x10000D6, 0x10000F3, 0x6A,
         0x10000FC, KeyEvent.VK_9, KeyEvent.VK_8, KeyEvent.VK_CIRCUMFLEX,
 
@@ -31,7 +31,7 @@ public class Keyboard {
         KeyEvent.VK_R, KeyEvent.VK_Q, KeyEvent.VK_AT, KeyEvent.VK_Z,
         KeyEvent.VK_SEMICOLON, KeyEvent.VK_W, KeyEvent.VK_E, KeyEvent.VK_T,
 
-        // Row 3 -> U, P, ⁄, [, ’, O, I, ]
+        // Row 3 -> U, P, √ö, [, ≈ê, O, I, ]
         KeyEvent.VK_U, KeyEvent.VK_P, 0x10000FA, KeyEvent.VK_OPEN_BRACKET,
         0x1000151, KeyEvent.VK_O, KeyEvent.VK_I, KeyEvent.VK_CLOSE_BRACKET,
 
@@ -39,7 +39,7 @@ public class Keyboard {
         KeyEvent.VK_F, KeyEvent.VK_A, 0x6F, KeyEvent.VK_H,
         KeyEvent.VK_BACK_SLASH, KeyEvent.VK_S, KeyEvent.VK_D, KeyEvent.VK_G,
 
-        // Row 5 -> J, …, €, Ret, ¡, L, K, Del
+        // Row 5 -> J, √â, ≈∞, Ret, √Å, L, K, Del
         KeyEvent.VK_J, 0x10000E9, 0x1000171, KeyEvent.VK_ENTER,
         0x10000E1, KeyEvent.VK_L, KeyEvent.VK_K, KeyEvent.VK_BACK_SPACE,
 

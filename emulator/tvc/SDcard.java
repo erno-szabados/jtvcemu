@@ -39,7 +39,7 @@ public class SDcard {
     public static final byte START_MWR_TOKEN = (byte)0x0FC;
     public static final byte RD_ERROR_TOKEN  = (byte)0x009;   // out of range error
 
-    // R1 tÌpus˙ response-ok
+    // R1 t√≠pus√∫ response-ok
     public static final byte R1_NOERROR      = (byte)0x000;
     public static final byte R1_IDLE         = (byte)0x001;
     public static final byte R1_ERASRESET    = (byte)0x002;
@@ -91,8 +91,8 @@ public class SDcard {
     private byte SD_DataResponse;
     private int  SD_DataLen;
     private int  SD_BlockLen;
-    private int  SD_DataAddr;      // adat helye az image f·jlban, 512 b·jtos blokkban megadva
-    private int  SD_CardSize;      // k·rtya mÈrete, 512 b·jtos blokkban megadva (max. 1TB)
+    private int  SD_DataAddr;      // adat helye az image f√°jlban, 512 b√°jtos blokkban megadva
+    private int  SD_CardSize;      // k√°rtya m√©rete, 512 b√°jtos blokkban megadva (max. 1TB)
 
     private boolean bSD_VERSION2, bSD_HC;
     private boolean bFirstData, bSD_MultiBlock;
@@ -121,14 +121,14 @@ public class SDcard {
         int blocknr, i;
         int csize, mult;
 
-        // ha nagyobb 2GB-n·l, akkor SDHC-t emul·l ver.2.0 CSD regiszterrel
+        // ha nagyobb 2GB-n√°l, akkor SDHC-t emul√°l ver.2.0 CSD regiszterrel
         if (cardsize > 0x000400000) {
             bSD_VERSION2 = true;
             bSD_HC = true;
             SD_OCR[0] = (byte)0x0C0;
             for (i=0; i<16; i++) SD_CSD[i] = CSD2v0[i];
 
-            // mÈret oszt·sa 512kB-al (m·r csak 1024-el, mert 512 b·jtos blokkokban van), majd -1
+            // m√©ret oszt√°sa 512kB-al (m√°r csak 1024-el, mert 512 b√°jtos blokkokban van), majd -1
             csize = (cardsize / 0x00000400)-1;
             SD_CSD[8] = (byte)(csize >> 8);
             SD_CSD[9] = (byte)(csize & 0x0FF);
@@ -140,10 +140,10 @@ public class SDcard {
             SD_OCR[0] = (byte)0x080;
             for (i=0; i<16; i++) SD_CSD[i] = CSD1v0[i];
 
-            // ha az image f·jl nagyobb 1GB-n·l, akkor a blokkmÈret 1024 b·jt
+            // ha az image f√°jl nagyobb 1GB-n√°l, akkor a blokkm√©ret 1024 b√°jt
             SD_BlockLen = (cardsize > 0x000200000)?1024:512;
 
-            // blokksz·m
+            // blokksz√°m
             blocknr = cardsize / (SD_BlockLen / 512);
             // device size
             mult = 2;
@@ -155,7 +155,7 @@ public class SDcard {
             }
             csize = (csize - 1) & 0x0FFF;
 
-            // CSD regiszter be·llÌt·sa a sz·mÌtott ÈrtÈkekre
+            // CSD regiszter be√°ll√≠t√°sa a sz√°m√≠tott √©rt√©kekre
 
             // max. read block length (READ_BL_LEN)
             SD_CSD[5] = (cardsize > 0x000200000)? (byte)0x05A: (byte)0x059;
@@ -174,8 +174,8 @@ public class SDcard {
 
     public void OpenDiskImage(String fname, int sdstate)
     {
-        bInserted = false;  // nincs k·rtya behelyezve
-        bWrProt   = true;   // Ìr·svÈdett
+        bInserted = false;  // nincs k√°rtya behelyezve
+        bWrProt   = true;   // √≠r√°sv√©dett
 
         if (SDImgFile != null)
         {
@@ -192,9 +192,9 @@ public class SDcard {
                 CalcCardParams(SD_CardSize);
                 SDcard_state = SDCARDSTATES.IDLE;
                 bNonStdFAT   = (boolean)(sdstate == SD_STATE_IMG_NONSTD);  
-                // HW be·llÌt·sok
-                bInserted = true;   // k·rtya behelyezve (alacsony aktÌv jel)
-                bWrProt   = false;  // nem Ìr·svÈdett    (alacsony aktÌv jel)
+                // HW be√°ll√≠t√°sok
+                bInserted = true;   // k√°rtya behelyezve (alacsony akt√≠v jel)
+                bWrProt   = false;  // nem √≠r√°sv√©dett    (alacsony akt√≠v jel)
 
             } catch (IOException e) {
                 LOG.info("SD image can not open!");
@@ -213,7 +213,7 @@ public class SDcard {
             if ((addr == 0) && (bNonStdFAT) &&
                 (addrbyte < 511) && ((addrbyte + length) > 511))
             {
-                // FAT signature b·jtok behamisÌt·sa
+                // FAT signature b√°jtok behamis√≠t√°sa
                 buffer[510 - addrbyte] = (byte)0x055;
                 buffer[511 - addrbyte] = (byte)0x0AA;
             }
@@ -252,12 +252,12 @@ public class SDcard {
     {
         int SD_DataAddrByte;
 
-        if (!bInserted) return; // ha nincs k·rtya behelyezve, visszatÈrÈs
+        if (!bInserted) return; // ha nincs k√°rtya behelyezve, visszat√©r√©s
         if (bSPI_CS)
         {
             if (!bSPI_CS_Prev)
             {
-                // k·rtya kiv·laszt·sakor parancs kezdetÈnek szinkroniz·l·sa
+                // k√°rtya kiv√°laszt√°sakor parancs kezdet√©nek szinkroniz√°l√°sa
                 cmd_counter = 0;
                 if (SDcard_state!= SDCARDSTATES.IDLE)
                 {
@@ -431,7 +431,7 @@ public class SDcard {
                     }
                     break;
                 case RECEIVE_DATA:
-                    if (bFirstData)             // token fogad·sa
+                    if (bFirstData)             // token fogad√°sa
                     {
                         if (host_data == STOP_TRAN_TOKEN)
                         {
@@ -446,17 +446,17 @@ public class SDcard {
                             bFirstData = false;
                         }
                     }
-                    else if (SD_DataLen > 0)    // adatok fogad·sa
+                    else if (SD_DataLen > 0)    // adatok fogad√°sa
                     {
                         SD_Data[SD_DataPtr] = host_data;
                         SD_DataPtr++;
                         SD_DataLen--;
                     }
-                    else if (SD_DataLen > -2)   // CRC fogad·sa
+                    else if (SD_DataLen > -2)   // CRC fogad√°sa
                     {
                         SD_DataLen--;
                     }
-                    else                        // Data Response k¸ldÈse
+                    else                        // Data Response k√ºld√©se
                     {
                         SPIdatain = SD_DataResponse;
                         if (SD_DataResponse != DATA_WRERROR)
@@ -477,18 +477,18 @@ public class SDcard {
                     }
                     else
                     {
-                        if (bFirstData)             // token k¸ldÈse
+                        if (bFirstData)             // token k√ºld√©se
                         {
                             SPIdatain  = START_RD_TOKEN;
                             bFirstData = false;
                         }
-                        else if (SD_DataLen > 0)    // adatok k¸ldÈse
+                        else if (SD_DataLen > 0)    // adatok k√ºld√©se
                         {
                             SPIdatain = SD_Data[SD_DataPtr];
                             SD_DataPtr++;
                             SD_DataLen--;
                         }
-                        else if (SD_DataLen > -2)   // CRC k¸ldÈse
+                        else if (SD_DataLen > -2)   // CRC k√ºld√©se
                         {
                             SPIdatain = 0x00;
                             SD_DataLen--;

@@ -19,10 +19,10 @@ public class SDcartridge extends Memory.Page {
     public static final int RAM_SIZE = 0x02000;
 
 
-    // SD k·rty·k Ès foglalatok
+    // SD k√°rty√°k √©s foglalatok
     public SDcard SD_Card0, SD_Card1;
 
-    // illesztık·rtya HW
+    // illeszt≈ëk√°rtya HW
     private int  ROMpage, RAMpage;
     private byte SPIdatain, IFstatus;
     private byte SD_ROM[], SD_RAM[];
@@ -38,20 +38,20 @@ public class SDcartridge extends Memory.Page {
         SDcard sd_card = (con == 0)? SD_Card0 : SD_Card1;
 
         sd_card.OpenDiskImage(fname, sdstate);
-        IFstatus = PIN_DSKCHNG | PIN_WPROT | PIN_INSRT;     // nincs k·rtya behelyezve Ès Ìr·svÈdett jelzÈs;
+        IFstatus = PIN_DSKCHNG | PIN_WPROT | PIN_INSRT;     // nincs k√°rtya behelyezve √©s √≠r√°sv√©dett jelz√©s;
         if ((SD_Card0.bInserted) || (SD_Card1.bInserted))
         {
-            IFstatus &= ~PIN_INSRT;     // k·rtya behelyezve (alacsony aktÌv jel)
+            IFstatus &= ~PIN_INSRT;     // k√°rtya behelyezve (alacsony akt√≠v jel)
         }
         if (!SD_Card0.bWrProt)
         {
-            IFstatus &= ~PIN_WPROT;     // nem Ìr·svÈdett    (alacsony aktÌv jel)
+            IFstatus &= ~PIN_WPROT;     // nem √≠r√°sv√©dett    (alacsony akt√≠v jel)
         }
     }
 
 
     //
-    // --- Cartridge emul·l·sa ---
+    // --- Cartridge emul√°l√°sa ---
     //
 
     private byte SD_IOread(int addr)
@@ -60,7 +60,7 @@ public class SDcartridge extends Memory.Page {
         {
             case 0x00:      // SPI data in
                 return ((SD_Card0.bSPI_CS)? SD_Card0.SPIdatain: SD_Card1.SPIdatain);
-            case 0x01:      // St·tusz regiszter
+            case 0x01:      // St√°tusz regiszter
                 return IFstatus;
         }
         return 0;
@@ -97,17 +97,17 @@ public class SDcartridge extends Memory.Page {
     {
         byte data;
 
-        if ((addr & 0x02000) == 0)  // ROM kiv·laszt·sa (alsÛ 8kB)
+        if ((addr & 0x02000) == 0)  // ROM kiv√°laszt√°sa (als√≥ 8kB)
         {
             data = SD_ROM[((ROMpage & 0x0E0) << 8) | (addr & 0x01FFF)];
         }
-        else                        // RAM Ès I/O kiv·laszt·sa (felsı 8kB)
+        else                        // RAM √©s I/O kiv√°laszt√°sa (fels≈ë 8kB)
         {
             if ((addr & 0x03C00) != 0x03C00)
-            {                       // RAM kiv·laszt·sa (max. 7kB)
+            {                       // RAM kiv√°laszt√°sa (max. 7kB)
                 data = SD_RAM[(addr & 0x01FFF)];
             }
-            else                    // I/O kiv·laszt·sa
+            else                    // I/O kiv√°laszt√°sa
             {
                 if (bHiSpeed)
                 {
@@ -133,17 +133,17 @@ public class SDcartridge extends Memory.Page {
 
     public void set(int addr, int p)
     {
-        if ((addr & 0x02000) == 0)  // ROM kiv·laszt·sa (alsÛ 8kB)
+        if ((addr & 0x02000) == 0)  // ROM kiv√°laszt√°sa (als√≥ 8kB)
         {
             return;
         }
-        else                        // RAM Ès I/O kiv·laszt·sa (felsı 8kB)
+        else                        // RAM √©s I/O kiv√°laszt√°sa (fels≈ë 8kB)
         {
             if ((addr & 0x03C00) != 0x03C00)
-            {                       // RAM kiv·laszt·sa (max. 7kB)
+            {                       // RAM kiv√°laszt√°sa (max. 7kB)
                 SD_RAM[(addr & 0x01FFF)] = (byte)p;
             }
-            else                    // I/O kiv·laszt·sa
+            else                    // I/O kiv√°laszt√°sa
             {
                 if ((addr & 0x0003) == 0x0003)
                 {
@@ -168,7 +168,7 @@ public class SDcartridge extends Memory.Page {
 
         SD_ROM = new byte[ROM_SIZE];
         SD_RAM = new byte[RAM_SIZE];
-        IFstatus = PIN_WPROT | PIN_INSRT;       // nincs k·rtya behelyezve Ès Ìr·svÈdett jelzÈs
+        IFstatus = PIN_WPROT | PIN_INSRT;       // nincs k√°rtya behelyezve √©s √≠r√°sv√©dett jelz√©s
         bHiSpeed = false;
 
         SD_Card0 = new SDcard();

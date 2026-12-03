@@ -31,7 +31,7 @@ Build and test
 - `ant` compiles into build/ (default target). `ant dist` writes dist/tvc.jar with the ROM
   files included. `ant run` builds and starts the emulator. `ant tapecodec` writes
   dist/tapecodec.jar. `ant clean` removes build/ and dist/.
-- Sources are compiled with encoding ISO-8859-2. Keep this when editing or adding files.
+- Sources are UTF-8 and compiled with encoding UTF-8 (build.xml). Keep Java files in UTF-8 when editing or adding files.
 - `ant test` compiles test/ with release 8 and runs emulator.tvc.MC6845Test,
   Z80ExerciserTest and TapeCodecTest. It fails if lib/junit-4.13.2.jar or
   lib/hamcrest-core-1.3.jar is missing. Z80ExerciserTest needs lib/zexdoc.com (passed as
