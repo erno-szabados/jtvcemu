@@ -111,10 +111,6 @@ public class Debugger {
     }
 
     private static String hex(int value, int digits) {
-        String s = Integer.toHexString(value);
-        while (s.length() < digits) {
-            s = "0" + s;
-        }
-        return s;
+        return String.format("%0" + digits + "x", value);
     }
 }

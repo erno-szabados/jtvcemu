@@ -4,6 +4,7 @@
 package emulator.tvc;
 
 import java.io.DataOutputStream;
+import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
@@ -11,6 +12,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.ByteBuffer;
+import java.nio.file.Files;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
 import java.util.logging.Logger;
@@ -158,12 +160,8 @@ public class FileIO {
      * @param offset
      */
     public void loadBinary(String fileName, Memory.Page page, int offset) throws FileNotFoundException, IOException {
-        FileInputStream fis = new FileInputStream(fileName);
-        int size = (int) fis.getChannel().size();
-
-        size = Math.min(size, Memory.PAGE_SIZE - offset);
-        byte[] buf = new byte[size];
-        fis.read(buf);
+        byte[] buf = Files.readAllBytes(new File(fileName).toPath());
+        int size = Math.min(buf.length, Memory.PAGE_SIZE - offset);
         for (int i = 0; i < size; i++) {
             page.set(i + offset, buf[i] & 0xFF);
         }
