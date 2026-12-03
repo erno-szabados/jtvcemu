@@ -24,6 +24,12 @@ public class Port {
     public volatile TapeOutput tapeOut;
     /** CPU whose T-state counter times the tape signal. */
     public Z80 cpu;
+    /** Destination of the characters sent to the printer port. */
+    public final Printer printer = new Printer();
+    /** Character latched by the last write to port 01h. */
+    private int printerData;
+    /** Printer strobe (bit 7 of port 06h). Idle high; a low-to-high edge sends printerData. */
+    private boolean printerStrobe = true;
     private boolean motor1On;
     private boolean motor2On;
     /** Set by the Play button and cleared by Stop or Eject. Playback runs only while latched and a motor is on. */
@@ -140,11 +146,22 @@ public class Port {
                     tapeOut.setMotor(cpu.t, on);
                 }
                 break;
+            case 0x01:
+                // Printer data
+                printerData = p & 0xff;
+                port_out[num] = p;
+                break;
             case 0x06:
                 // Write screen mode register
                 screen.setModeRegister(p & 0x3);
                 // Write sound amplitude
                 soundctrl.setAmp(p);
+                // Printer strobe: the character is sent on the rising edge of bit 7
+                boolean strobe = (p & 0x80) != 0;
+                if (strobe && !printerStrobe) {
+                    printer.print(printerData);
+                }
+                printerStrobe = strobe;
                 // The other functions are not implemented
                 break;
             case 0x07:
@@ -234,6 +251,7 @@ public class Port {
                 boolean cursorOrSoundInt = (screen.getCursorInt() == 0) || soundctrl.isIntPending();
                 result = (cursorOrSoundInt ? 0x00 : 0x10) | screen.getColorKillEnable();
                 result = result | 0x0f;  // no interface card interrupt
+                result = result | 0x80;  // printer ACK: always ready
                 if (tape != null && cpu != null && tape.levelAt(cpu.t)) {
                     result |= 0x20;  // tape in
                 }

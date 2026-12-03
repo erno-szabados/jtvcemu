@@ -72,6 +72,8 @@ public class GUI {
     public static final String ACTIONCOMMAND_TRACE_ENABLE = "ACTIONCOMMAND_TRACE_ENABLE";
     public static final String ACTIONCOMMAND_ABOUT = "ACTIONCOMMAND_ABOUT";
     public static final String ACTIONCOMMAND_SOUND_SETTINGS = "ACTIONCOMMAND_SOUND_SETTINGS";
+    public static final String ACTIONCOMMAND_PRINTER_OUTPUT = "ACTIONCOMMAND_PRINTER_OUTPUT";
+    public static final String ACTIONCOMMAND_PRINTER_DISCONNECT = "ACTIONCOMMAND_PRINTER_DISCONNECT";
     public JFrame mainFrame, fullFrame;
     public Button start, stop, trace;
     public BorderLayout layout;
@@ -238,6 +240,16 @@ public class GUI {
         itemSoundSettings.addActionListener(menuController);
         soundMenu.add(itemSoundSettings);
 
+        JMenu printerMenu = new JMenu("Printer");
+        JMenuItem itemPrinterOutput = new JMenuItem("Output file...");
+        itemPrinterOutput.setActionCommand(ACTIONCOMMAND_PRINTER_OUTPUT);
+        itemPrinterOutput.addActionListener(menuController);
+        printerMenu.add(itemPrinterOutput);
+        JMenuItem itemPrinterDisconnect = new JMenuItem("Disconnect printer");
+        itemPrinterDisconnect.setActionCommand(ACTIONCOMMAND_PRINTER_DISCONNECT);
+        itemPrinterDisconnect.addActionListener(menuController);
+        printerMenu.add(itemPrinterDisconnect);
+
         JMenu traceMenu = new JMenu("Trace");
         itemEnableButtons = new JMenuItem("Enable buttons");
         traceMenu.add(itemEnableButtons);
@@ -254,6 +266,7 @@ public class GUI {
         menuBar.add(screenMenu);
         menuBar.add(machineMenu);
         menuBar.add(soundMenu);
+        menuBar.add(printerMenu);
         menuBar.add(traceMenu);
         menuBar.add(helpMenu);
 

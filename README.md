@@ -8,6 +8,7 @@
 - SD Card support
 - MC6845 CRT controller emulation
 - VTDOS ROM emulation
+- Printer output to a file (LPRINT)
 - Fullscreen mode and screen scaling at preset sizes
 - Improved keyboard handling
 - Improved Z80 CPU emulation
@@ -63,6 +64,12 @@ java -Dtvc.audio.mixer="NVidia [plughw:1,3]" -jar tvc.jar
 ```
 
 When a breakpoint is hit, emulation stops and the registers, the PC, and the 16 bytes at PC are written to the log (`tvc.log`). A port breakpoint without a mask stops on any write to that port.
+
+### Printer output
+
+Characters sent to the printer port (for example by `LPRINT`) are written to a file. Choose it in the **Printer → Output file...** menu. New characters are appended to the file, and the choice is saved in the user preferences and reopened at startup. Use **Printer → Disconnect printer** to stop writing; while disconnected, printer output is discarded.
+
+The emulated printer is always ready, so programs never wait for it. The printer port does not emulate a printer's control codes; the file receives the raw bytes.
 
 ### SD card images and VT-DOS
 

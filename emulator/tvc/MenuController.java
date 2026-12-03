@@ -44,6 +44,8 @@ public class MenuController implements ActionListener, ItemListener {
     /** Distance moved by one Rewind or Forward press. */
     public static final int TAPE_SKIP_SECONDS = 10;
     public static final String MEM_DIR_KEY = "mem_file_path";
+    /** Preferences key for the printer output file. */
+    public static final String PRINTER_FILE_KEY = "printer_file_path";
     private Preferences prefs;
     private GUI gui;
     private static final Logger LOG = Logger.getLogger(MenuController.class.getName());
@@ -51,6 +53,7 @@ public class MenuController implements ActionListener, ItemListener {
     public MenuController(GUI gui) {
         this.gui = gui;
         prefs = Preferences.userRoot();
+        restorePrinterOutput();
     }
 
     public void actionPerformed(ActionEvent e) {
@@ -133,6 +136,46 @@ public class MenuController implements ActionListener, ItemListener {
             actionCommandAbout();
         } else if (GUI.ACTIONCOMMAND_SOUND_SETTINGS.equals(e.getActionCommand())) {
             actionCommandSoundSettings();
+        } else if (GUI.ACTIONCOMMAND_PRINTER_OUTPUT.equals(e.getActionCommand())) {
+            actionCommandPrinterOutput();
+        } else if (GUI.ACTIONCOMMAND_PRINTER_DISCONNECT.equals(e.getActionCommand())) {
+            gui.tvc.getPort().printer.disconnect();
+            prefs.remove(PRINTER_FILE_KEY);
+            LOG.info("Printer disconnected");
+        }
+    }
+
+    /** Opens the printer output file saved in the preferences, if there is one. */
+    private void restorePrinterOutput() {
+        String path = prefs.get(PRINTER_FILE_KEY, null);
+        if (path == null) {
+            return;
+        }
+        try {
+            gui.tvc.getPort().printer.setOutputFile(new File(path));
+        } catch (IOException ioe) {
+            LOG.warning("Cannot open printer output " + path + ": " + ioe.getMessage());
+        }
+    }
+
+    /** Chooses the file that receives printer output. Characters are appended to it. */
+    private void actionCommandPrinterOutput() {
+        String last = prefs.get(PRINTER_FILE_KEY, null);
+        File lastDir = last == null ? null : new File(last).getParentFile();
+        File dir = lastDir != null ? lastDir : new File(System.getProperty("user.home"));
+        final JFileChooser fc = new JFileChooser(dir);
+        fc.setDialogTitle("Printer output file (characters are appended)");
+        fc.setFileSelectionMode(JFileChooser.FILES_ONLY);
+        if (fc.showSaveDialog(gui.mainFrame) == JFileChooser.APPROVE_OPTION) {
+            File file = fc.getSelectedFile();
+            try {
+                gui.tvc.getPort().printer.setOutputFile(file);
+                prefs.put(PRINTER_FILE_KEY, file.getAbsolutePath());
+                LOG.info("Printer output: " + file.getAbsolutePath());
+            } catch (IOException ioe) {
+                JOptionPane.showMessageDialog(gui.mainFrame, "Cannot open printer output file",
+                        ioe.getLocalizedMessage(), JOptionPane.ERROR_MESSAGE);
+            }
         }
     }
 
