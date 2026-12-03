@@ -29,6 +29,7 @@ import javax.swing.JToggleButton;
 import javax.swing.filechooser.FileFilter;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.text.MaskFormatter;
+import java.util.logging.Logger;
 
 /**
  *
@@ -45,16 +46,15 @@ public class MenuController implements ActionListener, ItemListener {
     public static final String MEM_DIR_KEY = "mem_file_path";
     private Preferences prefs;
     private GUI gui;
-    private Log log;
+    private static final Logger LOG = Logger.getLogger(MenuController.class.getName());
 
     public MenuController(GUI gui) {
         this.gui = gui;
-        log = Log.getInstance();
         prefs = Preferences.userRoot();
     }
 
     public void actionPerformed(ActionEvent e) {
-        log.write(e.getActionCommand());
+        LOG.info(e.getActionCommand());
         if (GUI.ACTIONCOMMAND_EXIT.equals(e.getActionCommand())) {
             gui.tvc.shutdown();
         } else if (GUI.ACTIONCOMMAND_SCALE_FAST.equals(e.getActionCommand())) {
@@ -91,18 +91,18 @@ public class MenuController implements ActionListener, ItemListener {
             actionCommandInsertTape();
         } else if (GUI.ACTIONCOMMAND_EJECT_TAPE.equals(e.getActionCommand())) {
             gui.tvc.ejectTape();
-            log.write("Tape ejected");
+            LOG.info("Tape ejected");
         } else if (GUI.ACTIONCOMMAND_START_TAPE_RECORDING.equals(e.getActionCommand())) {
             gui.tvc.startTapeRecording();
-            log.write("Tape recording started");
+            LOG.info("Tape recording started");
         } else if (GUI.ACTIONCOMMAND_STOP_TAPE_RECORDING.equals(e.getActionCommand())) {
             actionCommandStopTapeRecording();
         } else if (GUI.ACTIONCOMMAND_PLAY_TAPE.equals(e.getActionCommand())) {
             gui.tvc.playTape();
-            log.write("Tape playing");
+            LOG.info("Tape playing");
         } else if (GUI.ACTIONCOMMAND_STOP_TAPE.equals(e.getActionCommand())) {
             gui.tvc.stopTape();
-            log.write("Tape stopped");
+            LOG.info("Tape stopped");
         } else if (GUI.ACTIONCOMMAND_REWIND_TAPE.equals(e.getActionCommand())) {
             gui.tvc.skipTape(-TAPE_SKIP_SECONDS);
         } else if (GUI.ACTIONCOMMAND_FORWARD_TAPE.equals(e.getActionCommand())) {
@@ -115,13 +115,13 @@ public class MenuController implements ActionListener, ItemListener {
             FileIO.Machine machine = FileIO.Machine.valueOf(
                     e.getActionCommand().substring(GUI.ACTIONCOMMAND_MACHINE_PREFIX.length()));
             if (gui.tvc.getFileIO().setMachine(machine)) {
-                log.write("Machine set to " + machine.label + "; cold reset to apply");
+                LOG.info("Machine set to " + machine.label + "; cold reset to apply");
                 gui.tvc.requestColdReset();
             }
         } else if (GUI.ACTIONCOMMAND_VTDOS_CARTRIDGE.equals(e.getActionCommand())) {
             JCheckBoxMenuItem item = (JCheckBoxMenuItem) e.getSource();
             if (gui.tvc.getFileIO().setVtdosEnabled(item.isSelected())) {
-                log.write("VTDOS cartridge " + (item.isSelected() ? "enabled" : "disabled") + "; takes effect on reset");
+                LOG.info("VTDOS cartridge " + (item.isSelected() ? "enabled" : "disabled") + "; takes effect on reset");
             }
         } else if (GUI.ACTIONCOMMAND_RESET_COLD.equals(e.getActionCommand())) {
             gui.tvc.requestColdReset();
@@ -193,7 +193,7 @@ public class MenuController implements ActionListener, ItemListener {
             int rate = Sound.RATE_OPTIONS[rateBox.getSelectedIndex()];
             int bufferMs = Sound.BUFFER_MS_OPTIONS[bufferBox.getSelectedIndex()];
             sound.applySettings(mixer, rate, bufferMs);
-            log.write("Sound settings: device=" + device + " rate=" + rate + " buffer=" + bufferMs + "ms");
+            LOG.info("Sound settings: device=" + device + " rate=" + rate + " buffer=" + bufferMs + "ms");
         }
     }
 
@@ -212,7 +212,7 @@ public class MenuController implements ActionListener, ItemListener {
      */
     private void actionCommandSaveBinary() {
 
-        log.write("actionCommandSaveBinary");
+        LOG.info("actionCommandSaveBinary");
         try {
             MaskFormatter df = new MaskFormatter("HHHH");
 
@@ -239,10 +239,10 @@ public class MenuController implements ActionListener, ItemListener {
                     JOptionPane.OK_CANCEL_OPTION,
                     JOptionPane.PLAIN_MESSAGE,
                     null, null, null);
-            log.write("C:" + choice);
+            LOG.info("C:" + choice);
             if (choice == 0) {
                 String memPath = prefs.get(MEM_DIR_KEY, System.getProperty("user.home"));
-                log.write("Save binary:" + memPath);
+                LOG.info("Save binary:" + memPath);
                 final JFileChooser fc = new JFileChooser(new File(memPath));
                 fc.setApproveButtonText("Save");
                 fc.setDialogTitle("Enter filename to save binary data...");
@@ -266,7 +266,7 @@ public class MenuController implements ActionListener, ItemListener {
         } catch (IOException ioe) {
             JOptionPane.showMessageDialog(gui.screen, "Save failed", ioe.getLocalizedMessage(), JOptionPane.ERROR_MESSAGE);
         } catch (BackingStoreException bse) {
-            log.write(bse.getMessage());
+            LOG.info(bse.getMessage());
         } finally {
             gui.screen.requestFocusInWindow();
         }
@@ -276,10 +276,10 @@ public class MenuController implements ActionListener, ItemListener {
      * Creates a dialog to gather page:offset data and loads data from file.
      */
     private void actionCommandLoadBinary() {
-        log.write("actionCommandLoadBinary");
+        LOG.info("actionCommandLoadBinary");
         try {
             String memPath = prefs.get(MEM_DIR_KEY, System.getProperty("user.home"));
-            log.write("Load Binary:" + memPath);
+            LOG.info("Load Binary:" + memPath);
             final JFileChooser fc = new JFileChooser(new File(memPath));
             fc.setApproveButtonText("Load");
             fc.setDialogTitle("Select file to load binary data...");
@@ -307,7 +307,7 @@ public class MenuController implements ActionListener, ItemListener {
                         JOptionPane.OK_CANCEL_OPTION,
                         JOptionPane.PLAIN_MESSAGE,
                         null, null, null);
-                log.write("C:" + choice);
+                LOG.info("C:" + choice);
                 if (choice == 0) {
                     int offset = Integer.parseInt(offsetField.getText(), 16);
                     String pageName = (String) pageComboBox.getSelectedObjects()[0];
@@ -326,7 +326,7 @@ public class MenuController implements ActionListener, ItemListener {
         } catch (IOException ioe) {
             JOptionPane.showMessageDialog(gui.screen, "Load error", ioe.getLocalizedMessage(), JOptionPane.ERROR_MESSAGE);
         } catch (BackingStoreException bse) {
-            log.write(bse.getMessage());
+            LOG.info(bse.getMessage());
         } finally {
             gui.screen.requestFocusInWindow();
         }
@@ -335,7 +335,7 @@ public class MenuController implements ActionListener, ItemListener {
     private void actionCommandLoadCas() {
         try {
             String casPath = prefs.get(CAS_DIR_KEY, System.getProperty("user.home"));
-            log.write("Load CAS:" + casPath);
+            LOG.info("Load CAS:" + casPath);
             final JFileChooser fc = new JFileChooser(new File(casPath));
             fc.setFileSelectionMode(JFileChooser.FILES_ONLY);
             fc.setDialogTitle("Select CAS file for direct load.");
@@ -353,9 +353,9 @@ public class MenuController implements ActionListener, ItemListener {
                 //log.write("Saving path:" + casPath + ":" + prefs.absolutePath());
             }
         } catch (IOException ioe) {
-            log.write("Could not load CAS file: " + ioe.getMessage());
+            LOG.info("Could not load CAS file: " + ioe.getMessage());
         } catch (BackingStoreException bse) {
-            log.write("Could not save last used path: " + bse.getMessage());
+            LOG.info("Could not save last used path: " + bse.getMessage());
         } finally {
             //log.write("Saving path:" + casPath + ":" + prefs.absolutePath());
             gui.screen.requestFocusInWindow();
@@ -366,7 +366,7 @@ public class MenuController implements ActionListener, ItemListener {
         try {
             byte[] wav = gui.tvc.stopTapeRecording();
             if (wav == null) {
-                log.write("No tape recording in progress");
+                LOG.info("No tape recording in progress");
                 return;
             }
             String tapePath = prefs.get(TAPE_DIR_KEY, System.getProperty("user.home"));
@@ -384,16 +384,16 @@ public class MenuController implements ActionListener, ItemListener {
                     file = new File(file.getParentFile(), file.getName() + ".wav");
                 }
                 Files.write(file.toPath(), wav);
-                log.write("Tape recording saved: " + file.getCanonicalPath());
+                LOG.info("Tape recording saved: " + file.getCanonicalPath());
                 prefs.put(TAPE_DIR_KEY, file.getParent());
                 prefs.flush();
             } else {
-                log.write("Tape recording discarded");
+                LOG.info("Tape recording discarded");
             }
         } catch (IOException ioe) {
-            log.write("Could not save tape recording: " + ioe.getMessage());
+            LOG.info("Could not save tape recording: " + ioe.getMessage());
         } catch (BackingStoreException bse) {
-            log.write("Could not save last used path: " + bse.getMessage());
+            LOG.info("Could not save last used path: " + bse.getMessage());
         } finally {
             gui.screen.requestFocusInWindow();
         }
@@ -413,14 +413,14 @@ public class MenuController implements ActionListener, ItemListener {
             if (ret == JFileChooser.APPROVE_OPTION) {
                 File file = fc.getSelectedFile();
                 gui.tvc.insertTape(file);
-                log.write("Tape inserted: " + file.getCanonicalPath());
+                LOG.info("Tape inserted: " + file.getCanonicalPath());
                 prefs.put(TAPE_DIR_KEY, file.getParent());
                 prefs.flush();
             }
         } catch (IOException ioe) {
-            log.write("Could not insert tape: " + ioe.getMessage());
+            LOG.info("Could not insert tape: " + ioe.getMessage());
         } catch (BackingStoreException bse) {
-            log.write("Could not save last used path: " + bse.getMessage());
+            LOG.info("Could not save last used path: " + bse.getMessage());
         } finally {
             gui.screen.requestFocusInWindow();
         }
@@ -441,7 +441,7 @@ public class MenuController implements ActionListener, ItemListener {
     private void actionCommandOpenSD(int con) {
         try {
             String imgPath = prefs.get(CAS_DIR_KEY, System.getProperty("user.home"));
-            log.write("Open SD image:" + imgPath);
+            LOG.info("Open SD image:" + imgPath);
             final JFileChooser fc = new JFileChooser(new File(imgPath));
             fc.setFileSelectionMode(JFileChooser.FILES_ONLY);
             fc.setDialogTitle("Select SD card image " + con);
@@ -466,9 +466,9 @@ public class MenuController implements ActionListener, ItemListener {
                 prefs.flush();
             }
         } catch (IOException ioe) {
-            log.write("Could not open image file: " + ioe.getMessage());
+            LOG.info("Could not open image file: " + ioe.getMessage());
         } catch (BackingStoreException bse) {
-            log.write("Could not save last used path: " + bse.getMessage());
+            LOG.info("Could not save last used path: " + bse.getMessage());
         } finally {
             gui.screen.requestFocusInWindow();
         }

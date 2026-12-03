@@ -10,9 +10,8 @@ package emulator.tvc;
  */
 public class Main {
     public static void main(String[] argv) {
-        Log log = Log.getInstance();
-        log.open();
+        Logging.init();
         GUI surface = new GUI();
-        log.close();
+        Logging.close();
     }
 }

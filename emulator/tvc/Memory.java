@@ -5,6 +5,7 @@ package emulator.tvc;
  *
  */
 import java.util.Arrays;
+import java.util.logging.Logger;
 
 public class Memory {
 
@@ -58,7 +59,7 @@ public class Memory {
             }
           /*  else {
                 String s = String.format("Write ROM: addr = 0x%04X  data = 0x%02X", addr, p);
-                log.write(s);
+                LOG.info(s);
             }*/
         }
 
@@ -74,10 +75,9 @@ public class Memory {
     /** Stands in for U2/U3 on machines without them: reads 0xFF, ignores writes. */
     private final Page OPEN_BUS;
     private boolean extendedRam = true;
-    private Log log;
+    private static final Logger LOG = Logger.getLogger(Memory.class.getName());
 
     public Memory() {
-        log  = Log.getInstance();
         SYS  = new Page("SYS", true);
         EXT  = new Page("EXT", true);
         VID  = new Page("VID", false);
@@ -281,14 +281,14 @@ public class Memory {
         String s3 = new String("");
         int wByte;
 
-        log.write("Memory dump");
+        LOG.info("Memory dump");
         //log.write("Address: 00 01 02 03 04 05 06 07 - 08 09 0a 0b 0c 0d 0e 0f");
         //log.write("----------------------------------------------------------");
 
         for (int i = 0; i < pSize; i++) {
             if (i % 16 == 0) {
                 if (i != 0) {
-                    log.write(s1 + "  " + s3);
+                    LOG.info(s1 + "  " + s3);
                 }
                 s2 = "0000" + Integer.toHexString(pAddr + i);
                 s2 = s2.substring(s2.length() - 4);
@@ -306,6 +306,6 @@ public class Memory {
             }
             s3 += (char) wByte;
         }
-        log.write(s1);
+        LOG.info(s1);
     }
 }

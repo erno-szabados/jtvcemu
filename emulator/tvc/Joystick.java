@@ -4,6 +4,7 @@ import java.awt.event.KeyEvent;
 import java.io.DataInputStream;
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.util.logging.Logger;
 
 /**
  * Reads joystick #1 from the Linux joystick device and feeds it into the
@@ -17,13 +18,13 @@ public class Joystick implements Runnable {
     private static final int EVENT_AXIS = 0x02;
     private static final int AXIS_THRESHOLD = 16384;
 
+    private static final Logger LOG = Logger.getLogger(Joystick.class.getName());
+
     private final Keyboard keyboard;
-    private final Log log;
     private boolean left, right, up, down, fire;
 
     public Joystick(Keyboard keyboard) {
         this.keyboard = keyboard;
-        this.log = Log.getInstance();
     }
 
     public void start() {
@@ -39,7 +40,7 @@ public class Joystick implements Runnable {
     @Override
     public void run() {
         try (DataInputStream in = new DataInputStream(new FileInputStream(DEVICE))) {
-            log.write("Joystick: reading " + DEVICE);
+            LOG.info("Joystick: reading " + DEVICE);
             byte[] ev = new byte[8];
             while (true) {
                 in.readFully(ev);
@@ -54,7 +55,7 @@ public class Joystick implements Runnable {
                 }
             }
         } catch (IOException e) {
-            log.write("Joystick: " + e.getMessage());
+            LOG.info("Joystick: " + e.getMessage());
         } finally {
             releaseAll();
         }

@@ -16,6 +16,7 @@ import java.awt.event.MouseEvent;
 import java.awt.geom.Point2D;
 import java.awt.image.*;
 import java.util.Arrays;
+import java.util.logging.Logger;
 import javax.swing.JPanel;
 
 /**
@@ -23,6 +24,7 @@ import javax.swing.JPanel;
  *
  */
 public class Screen extends JPanel implements ComponentListener {
+    private static final Logger LOG = Logger.getLogger(Screen.class.getName());
 
     /**
      * Palette registers SN74LS670 4x4bit words.
@@ -590,7 +592,7 @@ public class Screen extends JPanel implements ComponentListener {
      * @param e
      */
     public void componentResized(ComponentEvent e) {
-        Log.getInstance().write("parent resized");
+        LOG.info("parent resized");
         setSize(getParent().getSize());
         revalidate();
     }

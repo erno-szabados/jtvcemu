@@ -1,4 +1,6 @@
 package emulator.tvc;
+
+import java.util.logging.Logger;
 /*
  * Created on Jul 17, 2003
  */
@@ -26,7 +28,7 @@ public class Port {
     private boolean motor2On;
     /** Set by the Play button and cleared by Stop or Eject. Playback runs only while latched and a motor is on. */
     private boolean tapeLatched;
-    private Log log;
+    private static final Logger LOG = Logger.getLogger(Port.class.getName());
 
     public boolean isMotor1On() {
         return motor1On;
@@ -80,7 +82,6 @@ public class Port {
     }
 
     public Port(Keyboard keyboard, Memory memory, Screen screen, Sound soundctrl) {
-        log = Log.getInstance();
         this.keyboard = keyboard;
         this.memory = memory;
         this.screen = screen;
@@ -100,7 +101,7 @@ public class Port {
      */
     public void setPort(int num, int p) {
         if (tracePort) {
-            log.write("Port write: " + toHexString(num, 2) + " <== 0x" + toHexString(p, 2));
+            LOG.fine("Port write: " + toHexString(num, 2) + " <== 0x" + toHexString(p, 2));
         }
         if (debugger != null) {
             debugger.onPortWrite(num, p);
@@ -273,7 +274,7 @@ public class Port {
         }
 
         if (tracePort) {
-            log.write("Port read:  " + toHexString(num, 2) + " ==> 0x" + toHexString(result, 2));
+            LOG.fine("Port read:  " + toHexString(num, 2) + " ==> 0x" + toHexString(result, 2));
         }
 
         return result;

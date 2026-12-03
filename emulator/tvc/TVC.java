@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
+import java.util.logging.Logger;
 
 /**
  * @author Gabor
@@ -34,7 +35,7 @@ public class TVC implements Runnable {
     private Screen screen;
     private Keyboard keyboard;
     private FileIO fileIO;
-    private Log log;
+    private static final Logger LOG = Logger.getLogger(TVC.class.getName());
     private volatile File tapeFile;
     private Sound soundhw;
     private Debugger debugger;
@@ -199,15 +200,14 @@ public class TVC implements Runnable {
                 Thread.currentThread().interrupt();
             }
         }
-        log.write("Shutting down.");
-        log.close();
+        LOG.info("Shutting down.");
+        Logging.close();
         System.exit(0);
     }
 
     public TVC(GUI gui) {
-        log = Log.getInstance();
-        log.write("Videoton TV-Computer Emulator started.");
-        log.write("(C) Hoffer Gabor, 2003");
+        LOG.info("Videoton TV-Computer Emulator started.");
+        LOG.info("(C) Hoffer Gabor, 2003");
 
         keyboard = new Keyboard();
         new Joystick(keyboard).start();
@@ -251,7 +251,7 @@ public class TVC implements Runnable {
             try {
                 command.run();
             } catch (RuntimeException e) {
-                log.write("Emulator command failed: " + e);
+                LOG.info("Emulator command failed: " + e);
             }
         }
     }
@@ -317,12 +317,12 @@ public class TVC implements Runnable {
         }
 
         m1 = System.currentTimeMillis() - m1;
-        log.write("Elapsed time: " + Long.toString(m1));
-        log.write("Executed instuctions: " + Long.toString(instCount));
-        log.write("T Cycles:" + Long.toString(z80.t));
+        LOG.info("Elapsed time: " + Long.toString(m1));
+        LOG.info("Executed instuctions: " + Long.toString(instCount));
+        LOG.info("T Cycles:" + Long.toString(z80.t));
         d1 = z80.t;
         d2 = (double) m1 / 1000;
-        log.write("Frequency: " + Double.toString((d1 / d2) / 1000000));
+        LOG.info("Frequency: " + Double.toString((d1 / d2) / 1000000));
         soundhw.Close();
     }
 }

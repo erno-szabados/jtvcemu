@@ -23,7 +23,7 @@ public class Headless {
         String casPath = args[0];
         long runSeconds = args.length > 1 ? Long.parseLong(args[1]) : 20;
 
-        Log.getInstance().open();
+        Logging.init();
         TVC tvc = new TVC(null);
         tvc.start();
 

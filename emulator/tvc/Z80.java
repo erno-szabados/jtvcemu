@@ -1,5 +1,7 @@
 package emulator.tvc;
 
+import java.util.logging.Logger;
+
 /**
  * @author Gabor
  *
@@ -76,9 +78,9 @@ public class Z80 {
      */
     public int traceCPU;
     static int TRC_GP = 1, TRC_CRR = 2, TRC_J = 3, TRC_Jcc = 4, TRC_ALL = 5;
+    static final Logger LOG = Logger.getLogger(Z80.class.getName());
     Memory memory;
     Port port;
-    Log log;
 
     public Z80(Memory memory, Port port) {
         A = new Reg8("A");
@@ -140,7 +142,6 @@ public class Z80 {
         pPC = new int[1024];
         t   = 0;
 
-        log = Log.getInstance();
         this.memory = memory;
         this.port = port;
     }
@@ -3836,21 +3837,21 @@ public class Z80 {
     }
 
     public void registerTrace() {
-        log.write("AF= " + w2hds(AF.get()) + "("
+        LOG.fine("AF= " + w2hds(AF.get()) + "("
                 + (getFlagS() ? "S=1 " : "S=0 ")
                 + (getFlagZ() ? "Z=1 " : "Z=0 ")
                 + (getFlagH() ? "H=1 " : "H=0 ")
                 + (getFlagPV()? "P/V=1 " : "P/V=0 ")
                 + (getFlagN() ? "N=1 " : "N=0 ")
                 + (getFlagC() ? "C=1)" : "C=0)"));
-        log.write("BC= " + w2hds(BC.get()) + "DE= " + w2hds(DE.get())
+        LOG.fine("BC= " + w2hds(BC.get()) + "DE= " + w2hds(DE.get())
                 + "HL= " + w2hds(HL.get()) + "IFF1= " + (IFF1 ? "1" : "0"));
-        log.write("IX= " + w2hds(IX.get()) + "IY= " + w2hds(IY.get())
+        LOG.fine("IX= " + w2hds(IX.get()) + "IY= " + w2hds(IY.get())
                 + "SP= " + w2hds(SP.get()) + "IFF2= " + (IFF2 ? "1" : "0"));
     }
 
     public void traceCPU(int pLen, String pMnemoic) {
-        log.write("------------------------------------------------------------| "
+        LOG.fine("------------------------------------------------------------| "
                   + toHexString(PC.r, 4) + ": " + tracePCBytes(pLen) + pMnemoic);
         registerTrace();
     }
@@ -3881,7 +3882,7 @@ public class Z80 {
         for (int i = 0; i < 1024; i++) {
             s += toHexString(pPC[(ppi + i) & 0x3ff], 4) + "/";
         }
-        log.write("PrevPCs: " + s);
+        LOG.info("PrevPCs: " + s);
     }
 
     /**

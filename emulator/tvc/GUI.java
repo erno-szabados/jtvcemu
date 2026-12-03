@@ -34,8 +34,10 @@ import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.JToggleButton;
+import java.util.logging.Logger;
 
 public class GUI {
+    private static final Logger LOG = Logger.getLogger(GUI.class.getName());
 
     public static final String FRAME_TITLE = "Videoton TV-Computer Emulator";
     public static final String ACTIONCOMMAND_TRACE = "ACTIONCOMMAND_TRACE";
@@ -391,7 +393,7 @@ public class GUI {
 
         if (!FullScreen) {
             if (!device.isFullScreenSupported()) {
-                Log.getInstance().write("Full screen mode not supported");
+                LOG.info("Full screen mode not supported");
             } else {
                 mainFrame.setVisible(false);
                 mainFrame.remove(screen);

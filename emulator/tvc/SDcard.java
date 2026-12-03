@@ -2,12 +2,14 @@ package emulator.tvc;
 
 import java.io.RandomAccessFile;
 import java.io.IOException;
+import java.util.logging.Logger;
 
 /**
  * SD card emulation
  *
  */
 public class SDcard {
+    private static final Logger LOG = Logger.getLogger(SDcard.class.getName());
 
     // SD states
     public static final int SD_STATE_NOCARD     = 0;
@@ -195,7 +197,7 @@ public class SDcard {
                 bWrProt   = false;  // nem írásvédett    (alacsony aktív jel)
 
             } catch (IOException e) {
-                Log.getInstance().write("SD image can not open!");
+                LOG.info("SD image can not open!");
             }
         }
     }
@@ -216,7 +218,7 @@ public class SDcard {
                 buffer[511 - addrbyte] = (byte)0x0AA;
             }
         } catch (IOException e) {
-            Log.getInstance().write("SD image can not read!");
+            LOG.info("SD image can not read!");
         }
     }
 
@@ -229,7 +231,7 @@ public class SDcard {
             SDImgFile.seek(addr_start);
             SDImgFile.write(buffer,0,length);
         } catch (IOException e) {
-            Log.getInstance().write("SD image can not write!");
+            LOG.info("SD image can not write!");
         }
     }
 

@@ -13,6 +13,7 @@ import java.io.OutputStream;
 import java.nio.ByteBuffer;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
+import java.util.logging.Logger;
 
 /**
  * File IO routines to read/save emulator state, memory, tape images, etc.
@@ -66,11 +67,10 @@ public class FileIO {
     public static final int NONBUFFERED_AUTOSTART = 0xFF;
     public static final int UPM_BLOCK_SIZE = 0x80;
     public static final int BASIC_OFFSET_START = 0x19EF;
-    private Log log;
+    private static final Logger LOG = Logger.getLogger(FileIO.class.getName());
     private Memory memory;
 
     public FileIO(Memory memory) {
-        log = Log.getInstance();
         this.memory = memory;
     }
 
@@ -116,7 +116,7 @@ public class FileIO {
 
         dataSize -= n;
         if (dataSize != 0) {
-            log.write("Memory full, D:" + dataSize);
+            LOG.info("Memory full, D:" + dataSize);
         }
     }
 
@@ -147,7 +147,7 @@ public class FileIO {
         for (int i = 0; i < size; i++) {
             page.setrom(i + offset, imgBytes[i] & 0xFF);
         }
-        log.write("ROM " + fileName + " has been loaded into " + page.name + ":" + offset);
+        LOG.info("ROM " + fileName + " has been loaded into " + page.name + ":" + offset);
     }
 
     /**
@@ -192,7 +192,7 @@ public class FileIO {
         daos.close();
         os.close();
 
-        Log.getInstance().write("Binary data saved.");
+        LOG.info("Binary data saved.");
     }
 
     /**
@@ -216,7 +216,7 @@ public class FileIO {
         }
         byte version[] = new byte[2];
         bbuf.get(version);
-        Log.getInstance().write("Version:" + version[0] + "." + version[1]);
+        LOG.info("Version:" + version[0] + "." + version[1]);
 
         byte imgBytes[] = new byte[Memory.PAGE_SIZE * 5];
         result = fis.read(imgBytes);
@@ -231,7 +231,7 @@ public class FileIO {
             memory.U3.set(i, imgBytes[i + Memory.PAGE_SIZE * 3] & 0xFF);
             memory.VID.set(i, imgBytes[i + Memory.PAGE_SIZE * 4] & 0xFF);
         }
-        Log.getInstance().write("RAM loaded.");
+        LOG.info("RAM loaded.");
     }
 
     /**
@@ -265,7 +265,7 @@ public class FileIO {
         daos.close();
         os.close();
 
-        Log.getInstance().write("RAM dumped.");
+        LOG.info("RAM dumped.");
     }
 
     /**
@@ -289,7 +289,7 @@ public class FileIO {
             applyVtdosCartridge();
             return true;
         } catch (BackingStoreException | IOException e) {
-            log.write("Could not set VTDOS cartridge: " + e.getMessage());
+            LOG.info("Could not set VTDOS cartridge: " + e.getMessage());
             return false;
         }
     }
@@ -330,7 +330,7 @@ public class FileIO {
             Preferences.userRoot().flush();
             return true;
         } catch (BackingStoreException e) {
-            log.write("Could not set machine model: " + e.getMessage());
+            LOG.info("Could not set machine model: " + e.getMessage());
             return false;
         }
     }
@@ -354,10 +354,10 @@ public class FileIO {
             }
             applyVtdosCartridge();
         } catch (FileNotFoundException e) {
-            log.write(e.getMessage());
+            LOG.info(e.getMessage());
             return false;
         } catch (IOException ee) {
-            log.write(ee.getMessage());
+            LOG.info(ee.getMessage());
             return false;
         }
 

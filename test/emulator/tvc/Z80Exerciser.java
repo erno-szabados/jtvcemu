@@ -7,6 +7,8 @@ import java.io.OutputStream;
 import java.io.PrintStream;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Runs a CP/M .COM Z80 instruction exerciser (ZEXDOC or ZEXALL) on the emulated CPU.
@@ -58,7 +60,8 @@ public class Z80Exerciser {
      *         and no rejected opcodes.
      */
     public boolean run(String comFile) throws IOException {
-        // Log.write() also echoes every CPU trace line to System.out; keep that out of the report.
+        // Trace output goes through java.util.logging, which would otherwise write to tvc.log.
+        // Silence it for the run.
         System.setOut(discard);
         try {
             return execute(comFile);
@@ -69,9 +72,8 @@ public class Z80Exerciser {
 
     private boolean execute(String comFile) throws IOException {
         Memory memory = new Memory();
-        // The emulator's trace output goes through Log, which only Main opens.
-        // Rejected opcodes are reported by this harness instead, so discard the trace.
-        Log.pStream = discard;
+        // Trace output goes through java.util.logging; turn the root logger off so the run stays quiet.
+        Logger.getLogger("").setLevel(Level.OFF);
         memory.PAGES[0] = memory.U0;
         memory.PAGES[1] = memory.U1;
         memory.PAGES[2] = memory.U2;

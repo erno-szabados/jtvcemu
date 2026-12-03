@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.logging.Logger;
 
 /**
  * Breakpoints on Z80 program counter values and on port writes.
@@ -18,7 +19,7 @@ import java.util.Set;
 public class Debugger {
     private final Set<Integer> pcBreaks = new HashSet<Integer>();
     private final Map<Integer, Integer> portBreaks = new HashMap<Integer, Integer>();
-    private final Log log = Log.getInstance();
+    private static final Logger LOG = Logger.getLogger(Debugger.class.getName());
     private final long armTime;
     private String portHitReason;
 
@@ -91,14 +92,14 @@ public class Debugger {
 
     public void dump(String reason, Z80 z80, Memory memory) {
         int pc = z80.PC.r;
-        log.write("DEBUGGER STOP: " + reason);
-        log.write("PC= 0x" + hex(pc, 4));
+        LOG.info("DEBUGGER STOP: " + reason);
+        LOG.info("PC= 0x" + hex(pc, 4));
         z80.registerTrace();
         StringBuilder bytes = new StringBuilder("Bytes at PC: ");
         for (int i = 0; i < 16; i++) {
             bytes.append(hex(memory.getByte((pc + i) & 0xffff), 2)).append(' ');
         }
-        log.write(bytes.toString());
+        LOG.info(bytes.toString());
         StringBuilder stack = new StringBuilder("Stack at SP: ");
         int sp = z80.SP.r;
         for (int i = 0; i < 24; i++) {
@@ -106,7 +107,7 @@ public class Debugger {
             int word = memory.getByte(addr) | (memory.getByte((addr + 1) & 0xffff) << 8);
             stack.append(hex(word, 4)).append(' ');
         }
-        log.write(stack.toString());
+        LOG.info(stack.toString());
     }
 
     private static String hex(int value, int digits) {
