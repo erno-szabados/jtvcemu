@@ -288,27 +288,33 @@ public class GUI {
         tapeStatus.setPreferredSize(tapeStatus.getPreferredSize());
         tapeStatus.setText("");
         footer.add(tapeStatus);
-        recButton = new JButton(Messages.get("button.rec"), new TapeIcon(TapeIcon.Kind.REC));
+        recButton = new JButton(new TapeIcon(TapeIcon.Kind.REC));
+        recButton.setToolTipText(Messages.get("button.rec"));
         recButton.setActionCommand(ACTIONCOMMAND_START_TAPE_RECORDING);
         recButton.addActionListener(menuController);
         footer.add(recButton);
-        rewindButton = new JButton(Messages.get("button.rew"), new TapeIcon(TapeIcon.Kind.REWIND));
+        rewindButton = new JButton(new TapeIcon(TapeIcon.Kind.REWIND));
+        rewindButton.setToolTipText(Messages.get("button.rew"));
         rewindButton.setActionCommand(ACTIONCOMMAND_REWIND_TAPE);
         rewindButton.addActionListener(menuController);
         footer.add(rewindButton);
-        playButton = new JButton(Messages.get("button.play"), new TapeIcon(TapeIcon.Kind.PLAY));
+        playButton = new JButton(new TapeIcon(TapeIcon.Kind.PLAY));
+        playButton.setToolTipText(Messages.get("button.play"));
         playButton.setActionCommand(ACTIONCOMMAND_PLAY_TAPE);
         playButton.addActionListener(menuController);
         footer.add(playButton);
-        stopTapeButton = new JButton(Messages.get("button.stop"), new TapeIcon(TapeIcon.Kind.STOP));
+        stopTapeButton = new JButton(new TapeIcon(TapeIcon.Kind.STOP));
+        stopTapeButton.setToolTipText(Messages.get("button.stop"));
         stopTapeButton.setActionCommand(ACTIONCOMMAND_STOP_TAPE);
         stopTapeButton.addActionListener(menuController);
         footer.add(stopTapeButton);
-        forwardButton = new JButton(Messages.get("button.ff"), new TapeIcon(TapeIcon.Kind.FORWARD));
+        forwardButton = new JButton(new TapeIcon(TapeIcon.Kind.FORWARD));
+        forwardButton.setToolTipText(Messages.get("button.ff"));
         forwardButton.setActionCommand(ACTIONCOMMAND_FORWARD_TAPE);
         forwardButton.addActionListener(menuController);
         footer.add(forwardButton);
-        loadEjectButton = new JButton(Messages.get("button.load"), new TapeIcon(TapeIcon.Kind.LOAD));
+        loadEjectButton = new JButton(new TapeIcon(TapeIcon.Kind.LOAD));
+        loadEjectButton.setToolTipText(Messages.get("button.load"));
         loadEjectButton.setActionCommand(ACTIONCOMMAND_INSERT_TAPE);
         loadEjectButton.addActionListener(menuController);
         footer.add(loadEjectButton);
@@ -389,22 +395,22 @@ public class GUI {
         rewindButton.setEnabled(inserted);
         forwardButton.setEnabled(inserted);
         if (recording) {
-            recButton.setText(Messages.get("button.stopRec"));
+            recButton.setToolTipText(Messages.get("button.stopRec"));
             recButton.setIcon(new TapeIcon(TapeIcon.Kind.STOP_REC));
             recButton.setActionCommand(ACTIONCOMMAND_STOP_TAPE_RECORDING);
         } else {
-            recButton.setText(Messages.get("button.rec"));
+            recButton.setToolTipText(Messages.get("button.rec"));
             recButton.setIcon(new TapeIcon(TapeIcon.Kind.REC));
             recButton.setActionCommand(ACTIONCOMMAND_START_TAPE_RECORDING);
         }
         if (inserted) {
-            loadEjectButton.setText(Messages.get("button.eject"));
             loadEjectButton.setIcon(new TapeIcon(TapeIcon.Kind.EJECT));
             loadEjectButton.setActionCommand(ACTIONCOMMAND_EJECT_TAPE);
             File file = tvc.getTapeFile();
-            loadEjectButton.setToolTipText(file == null ? null : file.getPath());
+            String label = Messages.get("button.eject");
+            loadEjectButton.setToolTipText(file == null ? label : label + ": " + file.getPath());
         } else {
-            loadEjectButton.setText(Messages.get("button.load"));
+            loadEjectButton.setToolTipText(Messages.get("button.load"));
             loadEjectButton.setIcon(new TapeIcon(TapeIcon.Kind.LOAD));
             loadEjectButton.setActionCommand(ACTIONCOMMAND_INSERT_TAPE);
             loadEjectButton.setToolTipText(null);
