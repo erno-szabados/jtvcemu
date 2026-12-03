@@ -15,6 +15,7 @@ public final class Logging {
 
     public static final String TVC_LOGFILE = "tvc.log";
     public static final String LEVEL_PROPERTY = "tvc.log.level";
+    private static final int LIMIT_BYTES = 5 * 1024 * 1024;
 
     private static FileHandler fileHandler;
 
@@ -27,7 +28,7 @@ public final class Logging {
             root.removeHandler(handler);
         }
         try {
-            fileHandler = new FileHandler(TVC_LOGFILE);
+            fileHandler = new FileHandler(TVC_LOGFILE, LIMIT_BYTES, 1, false);
         } catch (IOException ioe) {
             System.err.println(ioe);
             return;
