@@ -74,6 +74,7 @@ public class GUI {
     public static final String ACTIONCOMMAND_SOUND_SETTINGS = "ACTIONCOMMAND_SOUND_SETTINGS";
     public static final String ACTIONCOMMAND_PRINTER_OUTPUT = "ACTIONCOMMAND_PRINTER_OUTPUT";
     public static final String ACTIONCOMMAND_PRINTER_DISCONNECT = "ACTIONCOMMAND_PRINTER_DISCONNECT";
+    public static final String ACTIONCOMMAND_LANGUAGE_PREFIX = "ACTIONCOMMAND_LANGUAGE_";
     public JFrame mainFrame, fullFrame;
     public Button start, stop, trace;
     public BorderLayout layout;
@@ -159,6 +160,18 @@ public class GUI {
         itemOpenSD1.setActionCommand(ACTIONCOMMAND_OPEN_SD1);
         itemOpenSD1.addActionListener(menuController);
         fileMenu.add(itemOpenSD1);
+        fileMenu.addSeparator();
+        JMenu languageMenu = new JMenu(Messages.get("menu.language"));
+        ButtonGroup languageGroup = new ButtonGroup();
+        for (String[] language : new String[][] {{"en", "English"}, {"hu", "Magyar"}}) {
+            JRadioButtonMenuItem itemLanguage = new JRadioButtonMenuItem(language[1]);
+            itemLanguage.setSelected(language[0].equals(Messages.getLanguage()));
+            itemLanguage.setActionCommand(ACTIONCOMMAND_LANGUAGE_PREFIX + language[0]);
+            itemLanguage.addActionListener(menuController);
+            languageGroup.add(itemLanguage);
+            languageMenu.add(itemLanguage);
+        }
+        fileMenu.add(languageMenu);
         fileMenu.addSeparator();
         JMenuItem itemExit = new JMenuItem(Messages.get("file.exit"));
         itemExit.setActionCommand(ACTIONCOMMAND_EXIT);

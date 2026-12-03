@@ -114,6 +114,12 @@ public class MenuController implements ActionListener, ItemListener {
             actionCommandOpenSD(0);
         } else if (GUI.ACTIONCOMMAND_OPEN_SD1.equals(e.getActionCommand())) {
             actionCommandOpenSD(1);
+        } else if (e.getActionCommand().startsWith(GUI.ACTIONCOMMAND_LANGUAGE_PREFIX)) {
+            String language = e.getActionCommand().substring(GUI.ACTIONCOMMAND_LANGUAGE_PREFIX.length());
+            if (Messages.setLanguage(language)) {
+                JOptionPane.showMessageDialog(gui.mainFrame, Messages.get("language.restart"),
+                        Messages.get("language.title"), JOptionPane.INFORMATION_MESSAGE);
+            }
         } else if (e.getActionCommand().startsWith(GUI.ACTIONCOMMAND_MACHINE_PREFIX)) {
             FileIO.Machine machine = FileIO.Machine.valueOf(
                     e.getActionCommand().substring(GUI.ACTIONCOMMAND_MACHINE_PREFIX.length()));

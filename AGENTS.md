@@ -32,7 +32,7 @@ Build and test
   files included. `ant run` builds and starts the emulator. `ant tapecodec` writes
   dist/tapecodec.jar. `ant clean` removes build/ and dist/.
 - Sources are UTF-8 and compiled with encoding UTF-8 (build.xml). Keep Java files in UTF-8 when editing or adding files.
-- UI text comes from emulator/tvc/messages.properties (English) and messages_hu.properties, read through emulator/tvc/Messages.java. Add new strings to both files with the same key; MessagesTest fails if the key sets differ. The locale is the JVM default; -Dtvc.lang=hu overrides it. Keep the .properties files UTF-8 (Java 9+ reads them as UTF-8). Do not use single apostrophes in values, because Messages.format uses MessageFormat. build.xml copies the bundles into build/.
+- UI text comes from emulator/tvc/messages.properties (English) and messages_hu.properties, read through emulator/tvc/Messages.java. Add new strings to both files with the same key; MessagesTest fails if the key sets differ. The language is -Dtvc.lang if set, else the choice saved by the File > Language menu (java.util.prefs), else the JVM default locale. A menu change applies after restart. Keep the .properties files UTF-8 (Java 9+ reads them as UTF-8). Do not use single apostrophes in values, because Messages.format uses MessageFormat. build.xml copies the bundles into build/.
 - `ant test` compiles test/ with release 8 and runs emulator.tvc.MC6845Test,
   Z80ExerciserTest and TapeCodecTest. It fails if lib/junit-4.13.2.jar or
   lib/hamcrest-core-1.3.jar is missing. Z80ExerciserTest needs lib/zexdoc.com (passed as
