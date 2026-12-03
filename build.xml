@@ -14,6 +14,9 @@
   </target>
   <target name="compile" depends="init">
   <javac srcdir="${src}" destdir="build" encoding="UTF-8" excludes="test/**" />
+    <copy todir="${build}/emulator/tvc" preservelastmodified="true">
+      <fileset dir="emulator/tvc" includes="messages*.properties" />
+    </copy>
   </target>
   <target name="test-compile" depends="compile">
     <fail message="JUnit jars missing in ${lib}; see README.">
@@ -39,6 +42,7 @@
     <java classname="org.junit.runner.JUnitCore" fork="true" failonerror="true" dir="${basedir}">
       <arg value="emulator.tvc.MC6845Test"/>
       <arg value="emulator.tvc.TapeCodecTest"/>
+      <arg value="emulator.tvc.MessagesTest"/>
       <classpath>
         <pathelement location="${build}"/>
         <pathelement location="${test.build}"/>

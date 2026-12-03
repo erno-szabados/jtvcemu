@@ -164,7 +164,7 @@ public class MenuController implements ActionListener, ItemListener {
         File lastDir = last == null ? null : new File(last).getParentFile();
         File dir = lastDir != null ? lastDir : new File(System.getProperty("user.home"));
         final JFileChooser fc = new JFileChooser(dir);
-        fc.setDialogTitle("Printer output file (characters are appended)");
+        fc.setDialogTitle(Messages.get("printer.outputTitle"));
         fc.setFileSelectionMode(JFileChooser.FILES_ONLY);
         if (fc.showSaveDialog(gui.mainFrame) == JFileChooser.APPROVE_OPTION) {
             File file = fc.getSelectedFile();
@@ -173,7 +173,7 @@ public class MenuController implements ActionListener, ItemListener {
                 prefs.put(PRINTER_FILE_KEY, file.getAbsolutePath());
                 LOG.info("Printer output: " + file.getAbsolutePath());
             } catch (IOException ioe) {
-                JOptionPane.showMessageDialog(gui.mainFrame, "Cannot open printer output file",
+                JOptionPane.showMessageDialog(gui.mainFrame, Messages.get("printer.outputError"),
                         ioe.getLocalizedMessage(), JOptionPane.ERROR_MESSAGE);
             }
         }
@@ -192,7 +192,7 @@ public class MenuController implements ActionListener, ItemListener {
      * Creates a dialog to select the audio output device, sampling rate and buffer length.
      */
     private void actionCommandSoundSettings() {
-        final String defaultDevice = "Java default";
+        final String defaultDevice = Messages.get("sound.javaDefault");
         Sound sound = gui.tvc.getSound();
         String current = sound.getMixerName();
 
@@ -221,14 +221,14 @@ public class MenuController implements ActionListener, ItemListener {
         bufferBox.setSelectedIndex(indexOf(Sound.BUFFER_MS_OPTIONS, sound.getBufferMs()));
 
         final JComponent[] inputs = {
-            new JLabel("Output device"),
+            new JLabel(Messages.get("sound.device")),
             deviceBox,
-            new JLabel("Sampling rate"),
+            new JLabel(Messages.get("sound.rate")),
             rateBox,
-            new JLabel("Buffer length"),
+            new JLabel(Messages.get("sound.buffer")),
             bufferBox
         };
-        int choice = JOptionPane.showConfirmDialog(gui.mainFrame, inputs, "Sound Settings",
+        int choice = JOptionPane.showConfirmDialog(gui.mainFrame, inputs, Messages.get("sound.dialogTitle"),
                 JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
         if (choice == JOptionPane.OK_OPTION) {
             String device = (String) deviceBox.getSelectedItem();
@@ -243,11 +243,8 @@ public class MenuController implements ActionListener, ItemListener {
     private void actionCommandAbout() {
         JTextPane aboutPane = new JTextPane();
         aboutPane.setContentType("text/html");
-        aboutPane.setText("<html>Java TVC Emulator<br/>Version 0.3.0<br/>" +
-                          "&copy;2003-2005 Hoffer G&aacute;bor<br/>" +
-                          "&copy;2013-2026 Szabados Ern&ouml;<br/>" +
-                          "&copy;2018 Sebesty&eacute;n P&aacute;l<br/></html>");
-        JOptionPane.showMessageDialog(gui.mainFrame, aboutPane, "About", JOptionPane.INFORMATION_MESSAGE);
+        aboutPane.setText(Messages.format("about.text", "0.3.0"));
+        JOptionPane.showMessageDialog(gui.mainFrame, aboutPane, Messages.get("about.title"), JOptionPane.INFORMATION_MESSAGE);
     }
 
     /**
@@ -269,16 +266,16 @@ public class MenuController implements ActionListener, ItemListener {
             JComboBox pageComboBox = new JComboBox(pageList);
 
             final JComponent[] inputs = {
-                new JLabel("Memory Page"),
+                new JLabel(Messages.get("bin.memoryPage")),
                 pageComboBox,
-                new JLabel("Offset (0x)"),
+                new JLabel(Messages.get("bin.offset")),
                 offsetField,
-                new JLabel("Size (0x)"),
+                new JLabel(Messages.get("bin.size")),
                 sizeField
             };
 
             int choice = JOptionPane.showOptionDialog(null, inputs,
-                    "Save Memory contents to file...",
+                    Messages.get("bin.saveTitle"),
                     JOptionPane.OK_CANCEL_OPTION,
                     JOptionPane.PLAIN_MESSAGE,
                     null, null, null);
@@ -287,8 +284,8 @@ public class MenuController implements ActionListener, ItemListener {
                 String memPath = prefs.get(MEM_DIR_KEY, System.getProperty("user.home"));
                 LOG.info("Save binary:" + memPath);
                 final JFileChooser fc = new JFileChooser(new File(memPath));
-                fc.setApproveButtonText("Save");
-                fc.setDialogTitle("Enter filename to save binary data...");
+                fc.setApproveButtonText(Messages.get("dialog.save"));
+                fc.setDialogTitle(Messages.get("bin.saveChooserTitle"));
                 fc.setFileSelectionMode(JFileChooser.FILES_ONLY);
                 int ret = fc.showOpenDialog(gui.mainFrame);
                 if (ret == JFileChooser.APPROVE_OPTION) {
@@ -307,7 +304,7 @@ public class MenuController implements ActionListener, ItemListener {
         } catch (ParseException pe) {
             // format is const
         } catch (IOException ioe) {
-            JOptionPane.showMessageDialog(gui.screen, "Save failed", ioe.getLocalizedMessage(), JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(gui.screen, Messages.get("dialog.saveFailed"), ioe.getLocalizedMessage(), JOptionPane.ERROR_MESSAGE);
         } catch (BackingStoreException bse) {
             LOG.info(bse.getMessage());
         } finally {
@@ -324,8 +321,8 @@ public class MenuController implements ActionListener, ItemListener {
             String memPath = prefs.get(MEM_DIR_KEY, System.getProperty("user.home"));
             LOG.info("Load Binary:" + memPath);
             final JFileChooser fc = new JFileChooser(new File(memPath));
-            fc.setApproveButtonText("Load");
-            fc.setDialogTitle("Select file to load binary data...");
+            fc.setApproveButtonText(Messages.get("dialog.load"));
+            fc.setDialogTitle(Messages.get("bin.loadChooserTitle"));
             fc.setFileSelectionMode(JFileChooser.FILES_ONLY);
             int ret = fc.showOpenDialog(gui.mainFrame);
             if (ret == JFileChooser.APPROVE_OPTION) {
@@ -339,14 +336,14 @@ public class MenuController implements ActionListener, ItemListener {
                 JComboBox pageComboBox = new JComboBox(pageList);
 
                 final JComponent[] inputs = {
-                    new JLabel("Page"),
+                    new JLabel(Messages.get("bin.page")),
                     pageComboBox,
-                    new JLabel("Offset (0x)"),
+                    new JLabel(Messages.get("bin.offset")),
                     offsetField
                 };
 
                 int choice = JOptionPane.showOptionDialog(null, inputs,
-                        "Load Memory contents from file...",
+                        Messages.get("bin.loadTitle"),
                         JOptionPane.OK_CANCEL_OPTION,
                         JOptionPane.PLAIN_MESSAGE,
                         null, null, null);
@@ -367,7 +364,7 @@ public class MenuController implements ActionListener, ItemListener {
         } catch (ParseException pe) {
             // format is const, not thrown
         } catch (IOException ioe) {
-            JOptionPane.showMessageDialog(gui.screen, "Load error", ioe.getLocalizedMessage(), JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(gui.screen, Messages.get("dialog.loadError"), ioe.getLocalizedMessage(), JOptionPane.ERROR_MESSAGE);
         } catch (BackingStoreException bse) {
             LOG.info(bse.getMessage());
         } finally {
@@ -381,9 +378,9 @@ public class MenuController implements ActionListener, ItemListener {
             LOG.info("Load CAS:" + casPath);
             final JFileChooser fc = new JFileChooser(new File(casPath));
             fc.setFileSelectionMode(JFileChooser.FILES_ONLY);
-            fc.setDialogTitle("Select CAS file for direct load.");
-            fc.setApproveButtonText("Load");
-            FileFilter filter = new FileNameExtensionFilter("Casette files (*.cas)", "CAS", "cas");
+            fc.setDialogTitle(Messages.get("cas.chooserTitle"));
+            fc.setApproveButtonText(Messages.get("dialog.load"));
+            FileFilter filter = new FileNameExtensionFilter(Messages.get("cas.filter"), "CAS", "cas");
             fc.addChoosableFileFilter(filter);
             fc.setFileFilter(filter);
             int ret = fc.showOpenDialog(gui.mainFrame);
@@ -415,9 +412,9 @@ public class MenuController implements ActionListener, ItemListener {
             String tapePath = prefs.get(TAPE_DIR_KEY, System.getProperty("user.home"));
             final JFileChooser fc = new JFileChooser(new File(tapePath));
             fc.setFileSelectionMode(JFileChooser.FILES_ONLY);
-            fc.setDialogTitle("Save cassette WAV recording.");
-            fc.setApproveButtonText("Save");
-            FileFilter filter = new FileNameExtensionFilter("Cassette WAV files (*.wav)", "WAV", "wav");
+            fc.setDialogTitle(Messages.get("tape.saveChooserTitle"));
+            fc.setApproveButtonText(Messages.get("dialog.save"));
+            FileFilter filter = new FileNameExtensionFilter(Messages.get("tape.wavFilter"), "WAV", "wav");
             fc.addChoosableFileFilter(filter);
             fc.setFileFilter(filter);
             int ret = fc.showSaveDialog(gui.mainFrame);
@@ -447,9 +444,9 @@ public class MenuController implements ActionListener, ItemListener {
             String tapePath = prefs.get(TAPE_DIR_KEY, System.getProperty("user.home"));
             final JFileChooser fc = new JFileChooser(new File(tapePath));
             fc.setFileSelectionMode(JFileChooser.FILES_ONLY);
-            fc.setDialogTitle("Select cassette WAV recording to insert.");
-            fc.setApproveButtonText("Insert");
-            FileFilter filter = new FileNameExtensionFilter("Cassette WAV files (*.wav)", "WAV", "wav");
+            fc.setDialogTitle(Messages.get("tape.insertChooserTitle"));
+            fc.setApproveButtonText(Messages.get("dialog.insert"));
+            FileFilter filter = new FileNameExtensionFilter(Messages.get("tape.wavFilter"), "WAV", "wav");
             fc.addChoosableFileFilter(filter);
             fc.setFileFilter(filter);
             int ret = fc.showOpenDialog(gui.mainFrame);
@@ -487,12 +484,12 @@ public class MenuController implements ActionListener, ItemListener {
             LOG.info("Open SD image:" + imgPath);
             final JFileChooser fc = new JFileChooser(new File(imgPath));
             fc.setFileSelectionMode(JFileChooser.FILES_ONLY);
-            fc.setDialogTitle("Select SD card image " + con);
-            fc.setApproveButtonText("Open");
-            FileFilter filter = new FileNameExtensionFilter("Disk image files (*.dsk, *.img)", "DSK", "dsk", "IMG", "img");
+            fc.setDialogTitle(Messages.format("sd.chooserTitle", con));
+            fc.setApproveButtonText(Messages.get("dialog.open"));
+            FileFilter filter = new FileNameExtensionFilter(Messages.get("sd.imageFilter"), "DSK", "dsk", "IMG", "img");
             fc.addChoosableFileFilter(filter);
             fc.setFileFilter(filter);
-            filter = new FileNameExtensionFilter("Binary files (*.bin)", "BIN", "bin");
+            filter = new FileNameExtensionFilter(Messages.get("sd.binFilter"), "BIN", "bin");
             fc.addChoosableFileFilter(filter);
             int ret = fc.showOpenDialog(gui.mainFrame);
             if (ret == JFileChooser.APPROVE_OPTION) {
