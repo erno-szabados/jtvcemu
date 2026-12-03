@@ -3,6 +3,8 @@ package emulator.tvc;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -137,5 +139,47 @@ public class TapeCodecTest {
         assertEquals(0.0, samples[1], 0.0);
         assertEquals(127 / 128.0, samples[2], 1e-9);
         assertEquals(0.5, samples[3], 0.0);
+    }
+
+    @Test
+    public void oneBitPcmWavIsUnpackedMostSignificantBitFirst() throws IOException {
+        byte[] data = {(byte) 0xA5};
+        ByteBuffer bb = ByteBuffer.allocate(44 + data.length).order(ByteOrder.LITTLE_ENDIAN);
+        bb.put("RIFF".getBytes(StandardCharsets.US_ASCII)).putInt(36 + data.length);
+        bb.put("WAVE".getBytes(StandardCharsets.US_ASCII));
+        bb.put("fmt ".getBytes(StandardCharsets.US_ASCII)).putInt(16);
+        bb.putShort((short) 1).putShort((short) 1).putInt(44100).putInt(5512).putShort((short) 1).putShort((short) 1);
+        bb.put("data".getBytes(StandardCharsets.US_ASCII)).putInt(data.length).put(data);
+
+        double[] samples = TapeCodec.parseWav(bb.array()).samples;
+
+        assertEquals(8, samples.length);
+        double[] expected = {1, -1, 1, -1, -1, 1, -1, 1};
+        for (int i = 0; i < expected.length; i++) {
+            assertEquals(expected[i], samples[i], 0.0);
+        }
+    }
+
+    @Test
+    public void stereoWavIsRejectedWithClearMessage() throws IOException {
+        assertStereoRejected(8);
+        assertStereoRejected(1);
+    }
+
+    private static void assertStereoRejected(int bits) throws IOException {
+        byte[] data = {0};
+        ByteBuffer bb = ByteBuffer.allocate(44 + data.length).order(ByteOrder.LITTLE_ENDIAN);
+        bb.put("RIFF".getBytes(StandardCharsets.US_ASCII)).putInt(36 + data.length);
+        bb.put("WAVE".getBytes(StandardCharsets.US_ASCII));
+        bb.put("fmt ".getBytes(StandardCharsets.US_ASCII)).putInt(16);
+        bb.putShort((short) 1).putShort((short) 2).putInt(44100).putInt(44100 * bits / 8)
+                .putShort((short) (bits / 8 * 2)).putShort((short) bits);
+        bb.put("data".getBytes(StandardCharsets.US_ASCII)).putInt(data.length).put(data);
+        try {
+            TapeCodec.parseWav(bb.array());
+            fail("stereo " + bits + "-bit WAV was accepted");
+        } catch (IOException e) {
+            assertTrue(e.getMessage(), e.getMessage().startsWith("Stereo WAV files are not supported"));
+        }
     }
 }

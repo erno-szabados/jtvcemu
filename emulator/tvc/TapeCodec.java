@@ -66,6 +66,8 @@ public final class TapeCodec {
     private static final double[] PERIOD_CENTRES = {ONE_US, LEADER_US, ZERO_US, SYNC_US};
     private static final double PERIOD_TOLERANCE = 0.12;
     private static final double HYSTERESIS = 0.3;
+    /** Level assigned to a 1 bit in 1-bit PCM; 0 bits get the negative of this. */
+    private static final double ONE_BIT_HIGH = 1.0;
     private static final int HEADER_LEADER_PERIODS = 10240;
     private static final int DATA_LEADER_PERIODS = 5120;
     private static final int TRAILER_PERIODS = 5;
@@ -185,6 +187,9 @@ public final class TapeCodec {
     }
 
     static Wav parseWav(byte[] d) throws IOException {
+        if (isOneBitPcm(d)) {
+            return parseOneBitPcm(d);
+        }
         AudioInputStream in;
         try {
             in = AudioSystem.getAudioInputStream(new ByteArrayInputStream(withPcmTag(d)));
@@ -194,32 +199,33 @@ public final class TapeCodec {
         AudioFormat format = in.getFormat();
         AudioFormat.Encoding encoding = format.getEncoding();
         int bits = format.getSampleSizeInBits();
-        int channels = format.getChannels();
         float rate = format.getSampleRate();
         boolean pcm = encoding == AudioFormat.Encoding.PCM_SIGNED || encoding == AudioFormat.Encoding.PCM_UNSIGNED;
-        if (!pcm || (bits != 8 && bits != 16) || channels < 1 || rate <= 0) {
+        if (!pcm || (bits != 8 && bits != 16) || rate <= 0) {
             throw new IOException("Unsupported WAV format: only 8/16-bit PCM is supported");
         }
+        requireMono(format.getChannels());
         byte[] raw = readAll(in);
         int bytesPerSample = bits / 8;
-        int frameSize = bytesPerSample * channels;
-        int frames = raw.length / frameSize;
+        int frames = raw.length / bytesPerSample;
         ByteBuffer bb = ByteBuffer.wrap(raw).order(format.isBigEndian() ? ByteOrder.BIG_ENDIAN : ByteOrder.LITTLE_ENDIAN);
         double[] samples = new double[frames];
         for (int i = 0; i < frames; i++) {
-            double sum = 0;
-            for (int c = 0; c < channels; c++) {
-                int off = i * frameSize + c * bytesPerSample;
-                if (bytesPerSample == 1) {
-                    int v = encoding == AudioFormat.Encoding.PCM_SIGNED ? raw[off] : (raw[off] & 0xFF) - 128;
-                    sum += v / 128.0;
-                } else {
-                    sum += bb.getShort(off) / 32768.0;
-                }
+            if (bytesPerSample == 1) {
+                int v = encoding == AudioFormat.Encoding.PCM_SIGNED ? raw[i] : (raw[i] & 0xFF) - 128;
+                samples[i] = v / 128.0;
+            } else {
+                samples[i] = bb.getShort(i * 2) / 32768.0;
             }
-            samples[i] = sum / channels;
         }
         return new Wav((int) rate, samples);
+    }
+
+    private static void requireMono(int channels) throws IOException {
+        if (channels != 1) {
+            throw new IOException("Stereo WAV files are not supported (found " + channels
+                    + " channels); convert the recording to mono");
+        }
     }
 
     /**
@@ -227,28 +233,69 @@ public final class TapeCodec {
      * returns a copy with the format tag set to plain PCM (1); otherwise returns d unchanged.
      */
     private static byte[] withPcmTag(byte[] d) {
-        if (d.length < 12) {
+        int fmt = findChunk(d, "fmt ");
+        if (fmt < 0 || fmt + 8 + 26 > d.length) {
             return d;
         }
         ByteBuffer bb = ByteBuffer.wrap(d).order(ByteOrder.LITTLE_ENDIAN);
+        int tag = fmt + 8;
+        if (bb.getShort(tag) == (short) 0xFFFE && bb.getShort(tag + 24) == 1) {
+            byte[] copy = d.clone();
+            ByteBuffer.wrap(copy).order(ByteOrder.LITTLE_ENDIAN).putShort(tag, (short) 1);
+            return copy;
+        }
+        return d;
+    }
+
+    /** Returns the offset of the chunk header with the given id, or -1 if absent. */
+    private static int findChunk(byte[] d, String id) {
+        ByteBuffer bb = ByteBuffer.wrap(d).order(ByteOrder.LITTLE_ENDIAN);
         int pos = 12;
         while (pos + 8 <= d.length) {
-            int size = bb.getInt(pos + 4);
-            if (d[pos] == 'f' && d[pos + 1] == 'm' && d[pos + 2] == 't' && d[pos + 3] == ' ') {
-                int tag = pos + 8;
-                if (tag + 26 <= d.length && bb.getShort(tag) == (short) 0xFFFE && bb.getShort(tag + 24) == 1) {
-                    byte[] copy = d.clone();
-                    ByteBuffer.wrap(copy).order(ByteOrder.LITTLE_ENDIAN).putShort(tag, (short) 1);
-                    return copy;
-                }
-                return d;
+            if (d[pos] == id.charAt(0) && d[pos + 1] == id.charAt(1)
+                    && d[pos + 2] == id.charAt(2) && d[pos + 3] == id.charAt(3)) {
+                return pos;
             }
+            int size = bb.getInt(pos + 4);
             if (size < 0 || size > d.length) {
-                return d;
+                return -1;
             }
             pos += 8 + size + (size & 1);
         }
-        return d;
+        return -1;
+    }
+
+    /** True for a RIFF/WAVE file whose fmt chunk is PCM with 1 bit per sample. */
+    private static boolean isOneBitPcm(byte[] d) {
+        int fmt = findChunk(d, "fmt ");
+        if (fmt < 0 || fmt + 8 + 16 > d.length || findChunk(d, "data") < 0) {
+            return false;
+        }
+        ByteBuffer bb = ByteBuffer.wrap(d).order(ByteOrder.LITTLE_ENDIAN);
+        int body = fmt + 8;
+        return bb.getShort(body) == 1 && bb.getShort(body + 14) == 1;
+    }
+
+    /**
+     * Unpacks 1-bit PCM, which javax.sound cannot decode. Bits are packed MSB first.
+     * Each bit becomes +ONE_BIT_HIGH or -ONE_BIT_HIGH.
+     */
+    private static Wav parseOneBitPcm(byte[] d) throws IOException {
+        ByteBuffer bb = ByteBuffer.wrap(d).order(ByteOrder.LITTLE_ENDIAN);
+        int fmt = findChunk(d, "fmt ") + 8;
+        int data = findChunk(d, "data") + 8;
+        int rate = bb.getInt(fmt + 4);
+        if (rate <= 0) {
+            throw new IOException("Unsupported WAV format: invalid sample rate");
+        }
+        requireMono(bb.getShort(fmt + 2));
+        int bytes = Math.min(bb.getInt(data - 4), d.length - data);
+        double[] samples = new double[bytes * 8];
+        for (int k = 0; k < samples.length; k++) {
+            int bit = (d[data + (k >> 3)] >> (7 - (k & 7))) & 1;
+            samples[k] = bit == 1 ? ONE_BIT_HIGH : -ONE_BIT_HIGH;
+        }
+        return new Wav(rate, samples);
     }
 
     private static byte[] readAll(InputStream in) throws IOException {
