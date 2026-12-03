@@ -15,7 +15,6 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
-import java.util.Collections;
 import java.util.List;
 import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioInputStream;
@@ -66,6 +65,11 @@ public final class TapeCodec {
     private static final char[] PERIOD_SYMBOLS = {'1', 'L', '0', 'S'};
     private static final double[] PERIOD_CENTRES = {ONE_US, LEADER_US, ZERO_US, SYNC_US};
     private static final double PERIOD_TOLERANCE = 0.12;
+    /**
+     * Tolerance for 1-bit input. Edges land on whole samples, so a period can be off by two samples
+     * (about 12% of a one-bit period at 44.1 kHz) while the next period is off the other way.
+     */
+    private static final double ONE_BIT_PERIOD_TOLERANCE = 0.2;
     /** Largest spread (max/min - 1) allowed in the leader run used to measure tape speed. */
     private static final double LEADER_STABILITY = 0.06;
     private static final double HYSTERESIS = 0.3;
@@ -94,16 +98,7 @@ public final class TapeCodec {
         FileAssembly current = null;
         for (Block block : blocks) {
             if (block.type == HEADER_BLOCK) {
-                FileAssembly next;
-                try {
-                    next = new FileAssembly(block);
-                } catch (IOException e) {
-                    if (current == null) {
-                        throw e;
-                    }
-                    // A damaged repeat of the header; the intact copy already in hand is used.
-                    continue;
-                }
+                FileAssembly next = new FileAssembly(block);
                 if (current != null) {
                     files.add(current.finish());
                 }
@@ -176,7 +171,7 @@ public final class TapeCodec {
     }
 
     /** Writes a CRC-CCITT block with the given seed: sync byte through end mark, CRC appended low byte first. */
-    private static byte[] makeBlock(int type, int fileType, List<byte[]> sectors, boolean fileEnds, int seed) {
+    static byte[] makeBlock(int type, int fileType, List<byte[]> sectors, boolean fileEnds, int seed) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         out.write(0);
         out.write(SYNC_BYTE);
@@ -323,53 +318,113 @@ public final class TapeCodec {
         return out.toByteArray();
     }
 
-    /** Converts the recording into a symbol string: one symbol per half-period-pair (period). */
+    /** Converts the recording into a symbol string: one symbol per period of the square wave. */
     private static String classifyPeriods(Wav wav) {
         boolean[] high = digitize(wav.samples);
+        String symbols = classifyEdges(wav, high, true);
         if (wav.oneBit) {
+            // A 1-bit conversion slices the analogue signal at a fixed level, which moves one kind of
+            // edge by an amount that depends on the pulse amplitude. Which kind depends on the
+            // polarity of the recording. Jittered data periods land in the leader band, so the
+            // edge kind that yields fewer leader symbols is the clean one.
             high = debounce(high, (int) Math.ceil(MIN_PULSE_US * wav.rate / 1e6));
+            symbols = classifyEdges(wav, high, true);
+            String falling = classifyEdges(wav, high, false);
+            if (count(falling, 'L') < count(symbols, 'L')) {
+                symbols = falling;
+            }
         }
+        return symbols;
+    }
+
+    private static int count(String s, char c) {
+        int n = 0;
+        for (int i = 0; i < s.length(); i++) {
+            if (s.charAt(i) == c) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /** Measures periods between successive edges of one kind and classifies them. */
+    private static String classifyEdges(Wav wav, boolean[] high, boolean rising) {
         List<Double> periods = new ArrayList<Double>();
-        int previousRise = -1;
-        for (int i = 0; i < high.length; i++) {
-            if (high[i] && (i == 0 || !high[i - 1])) {
-                if (previousRise >= 0) {
-                    periods.add((i - previousRise) * 1e6 / wav.rate);
+        int previousEdge = -1;
+        for (int i = 1; i < high.length; i++) {
+            boolean edge = rising ? high[i] && !high[i - 1] : high[i - 1] && !high[i];
+            if (edge) {
+                if (previousEdge >= 0) {
+                    periods.add((i - previousEdge) * 1e6 / wav.rate);
                 }
-                previousRise = i;
+                previousEdge = i;
             }
         }
         double scale = speedScale(periods);
+        double tolerance = wav.oneBit ? ONE_BIT_PERIOD_TOLERANCE : PERIOD_TOLERANCE;
         StringBuilder symbols = new StringBuilder();
         for (double us : periods) {
-            symbols.append(classifyPeriod(us / scale));
+            symbols.append(classifyPeriod(us / scale, tolerance));
+        }
+        return resolveShortLeaders(symbols, periods, scale);
+    }
+
+    /**
+     * A leader is always a long run of L periods. A shorter run between data symbols is a 0 or 1
+     * period that was measured too close to the leader period; dropping it would shift every
+     * later bit of the block, so it is decided by the period alone.
+     */
+    static String resolveShortLeaders(StringBuilder symbols, List<Double> periods, double scale) {
+        for (int i = 0; i < symbols.length(); ) {
+            if (symbols.charAt(i) != 'L') {
+                i++;
+                continue;
+            }
+            int end = i;
+            while (end < symbols.length() && symbols.charAt(end) == 'L') {
+                end++;
+            }
+            boolean betweenData = i > 0 && end < symbols.length()
+                    && isDataSymbol(symbols.charAt(i - 1)) && isDataSymbol(symbols.charAt(end));
+            if (betweenData && end - i < MIN_LEADER_RUN) {
+                for (int k = i; k < end; k++) {
+                    symbols.setCharAt(k, periods.get(k) / scale < LEADER_US ? '1' : '0');
+                }
+            }
+            i = end;
         }
         return symbols.toString();
+    }
+
+    private static boolean isDataSymbol(char c) {
+        return c == '0' || c == '1';
     }
 
     /**
      * Ratio of this recording's leader period to the nominal one. The ROM measures the tape
      * speed the same way: it averages the first run of consecutive, evenly spaced periods, so
      * a recording played or converted at a different speed still decodes. Data bits alternate
-     * between two periods and do not form such a run.
+     * between two periods and do not form such a run. The mean is used because periods are
+     * quantized to whole samples; a median would snap to one of two sample counts and be off by
+     * up to half a sample (over 1% at 44.1 kHz).
      */
     static double speedScale(List<Double> periods) {
         final int run = 512;
         for (int start = 0; start + run <= periods.size(); start++) {
             double lo = Double.MAX_VALUE;
             double hi = 0;
+            double sum = 0;
             boolean stable = true;
             for (int i = start; i < start + run && stable; i++) {
                 lo = Math.min(lo, periods.get(i));
                 hi = Math.max(hi, periods.get(i));
+                sum += periods.get(i);
                 stable = hi <= lo * (1 + LEADER_STABILITY);
             }
             if (stable) {
-                List<Double> window = new ArrayList<Double>(periods.subList(start, start + run));
-                Collections.sort(window);
-                double median = window.get(run / 2);
-                if (median >= 0.6 * LEADER_US && median <= 1.6 * LEADER_US) {
-                    return median / LEADER_US;
+                double mean = sum / run;
+                if (mean >= 0.6 * LEADER_US && mean <= 1.6 * LEADER_US) {
+                    return mean / LEADER_US;
                 }
             }
         }
@@ -423,14 +478,14 @@ public final class TapeCodec {
         return levels;
     }
 
-    private static char classifyPeriod(double us) {
+    private static char classifyPeriod(double us, double tolerance) {
         int best = 0;
         for (int i = 1; i < PERIOD_CENTRES.length; i++) {
             if (Math.abs(us - PERIOD_CENTRES[i]) < Math.abs(us - PERIOD_CENTRES[best])) {
                 best = i;
             }
         }
-        return Math.abs(us - PERIOD_CENTRES[best]) <= PERIOD_TOLERANCE * PERIOD_CENTRES[best]
+        return Math.abs(us - PERIOD_CENTRES[best]) <= tolerance * PERIOD_CENTRES[best]
                 ? PERIOD_SYMBOLS[best] : '?';
     }
 
@@ -655,6 +710,7 @@ public final class TapeCodec {
     private static final class FileAssembly {
         private final String name;
         private final int copyProtect;
+        /** The 16-byte program header, or null when the tape header sector is too short to hold it. */
         private final byte[] casHeader;
         private final int prgSize;
         private final ByteArrayOutputStream payload = new ByteArrayOutputStream();
@@ -664,16 +720,22 @@ public final class TapeCodec {
             Sector sector = header.sectors.get(0);
             byte[] raw = header.raw;
             int nameLength = raw[sector.dataStart] & 0xFF;
-            if (sector.length < 1 + nameLength + CAS_HEADER_SIZE) {
+            boolean shortHeader = sector.length < 1 + nameLength + CAS_HEADER_SIZE;
+            if (sector.length < 1 + nameLength) {
                 throw new IOException("Tape header too short");
             }
             name = ascii(raw, sector.dataStart + 1, nameLength);
             if (header.fileType != FileIO.FILETYPE_NONBUFFERED) {
                 throw new IOException("Buffered tape files are not supported: " + name);
             }
-            casHeader = Arrays.copyOfRange(raw, sector.dataStart + 1 + nameLength,
-                    sector.dataStart + 1 + nameLength + CAS_HEADER_SIZE);
-            prgSize = (casHeader[2] & 0xFF) | (casHeader[3] & 0xFF) << 8;
+            if (shortHeader) {
+                casHeader = null;
+                prgSize = 0;
+            } else {
+                casHeader = Arrays.copyOfRange(raw, sector.dataStart + 1 + nameLength,
+                        sector.dataStart + 1 + nameLength + CAS_HEADER_SIZE);
+                prgSize = (casHeader[2] & 0xFF) | (casHeader[3] & 0xFF) << 8;
+            }
             copyProtect = header.raw[4] & 0xFF;
             seeds = matchingSeeds(header, null);
             if (seeds.isEmpty()) {
@@ -691,11 +753,25 @@ public final class TapeCodec {
             }
         }
 
+        /**
+         * Some tapes have a header sector with only the file name, or the name and one more byte. The program
+         * is then whatever the data block holds, so the header's type and size fields are derived from it.
+         * Autorun is left off, since the tape does not say.
+         */
         TapeFile finish() throws IOException {
-            if (payload.size() < prgSize) {
+            byte[] header = casHeader;
+            int size = prgSize;
+            if (header == null) {
+                size = payload.size();
+                header = new byte[CAS_HEADER_SIZE];
+                header[1] = 0x01;
+                header[2] = (byte) size;
+                header[3] = (byte) (size >> 8);
+            }
+            if (payload.size() < size) {
                 throw new IOException("Tape file " + name + " is incomplete");
             }
-            return new TapeFile(name, buildCas(copyProtect, casHeader, payload.toByteArray(), prgSize));
+            return new TapeFile(name, buildCas(copyProtect, header, payload.toByteArray(), size));
         }
 
         private static byte[] buildCas(int copyProtect, byte[] casHeader, byte[] payload, int prgSize) {
@@ -714,7 +790,7 @@ public final class TapeCodec {
     }
 
     /** Builds the pulse train: each period is one full square-wave cycle, starting with a rising edge. */
-    private static final class TapeWriter {
+    static final class TapeWriter {
         private final ByteArrayOutputStream out = new ByteArrayOutputStream();
         private double position;
 

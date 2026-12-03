@@ -11,6 +11,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 
@@ -216,5 +217,138 @@ public class TapeCodecTest {
         assertEquals(false, out[3]);
         assertEquals(false, out[4]);
         assertEquals(true, out[12]);
+    }
+
+    private static boolean[] levelsOf(byte[] wav) throws IOException {
+        double[] samples = TapeCodec.parseWav(wav).samples;
+        boolean[] levels = new boolean[samples.length];
+        for (int i = 0; i < levels.length; i++) {
+            levels[i] = samples[i] > 0;
+        }
+        return levels;
+    }
+
+    private static byte[] oneBitWav(boolean[] levels) {
+        byte[] data = new byte[(levels.length + 7) / 8];
+        for (int i = 0; i < levels.length; i++) {
+            if (levels[i]) {
+                data[i / 8] |= 0x80 >> (i % 8);
+            }
+        }
+        ByteBuffer bb = ByteBuffer.allocate(44 + data.length).order(ByteOrder.LITTLE_ENDIAN);
+        bb.put("RIFF".getBytes(StandardCharsets.US_ASCII)).putInt(36 + data.length);
+        bb.put("WAVE".getBytes(StandardCharsets.US_ASCII));
+        bb.put("fmt ".getBytes(StandardCharsets.US_ASCII)).putInt(16);
+        bb.putShort((short) 1).putShort((short) 1).putInt(44100).putInt(5512).putShort((short) 1).putShort((short) 1);
+        bb.put("data".getBytes(StandardCharsets.US_ASCII)).putInt(data.length).put(data);
+        return bb.array();
+    }
+
+    private static boolean[] inverted(boolean[] levels) {
+        boolean[] out = new boolean[levels.length];
+        for (int i = 0; i < levels.length; i++) {
+            out[i] = !levels[i];
+        }
+        return out;
+    }
+
+    /** Delays the rising edge of every short pulse, as a fixed slicing level does to weak high-frequency pulses. */
+    private static boolean[] withDisplacedRisingEdges(boolean[] levels) {
+        boolean[] out = levels.clone();
+        for (int i = 1; i < levels.length; i++) {
+            if (levels[i] && !levels[i - 1]) {
+                int end = i;
+                while (end < levels.length && levels[end]) {
+                    end++;
+                }
+                if (end - i < 10) {
+                    for (int k = i; k < i + 3; k++) {
+                        out[k] = false;
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    private static void assertOneBitDecodes(boolean[] levels, byte[] cas) throws IOException {
+        List<TapeCodec.TapeFile> files = TapeCodec.decode(oneBitWav(levels));
+
+        assertEquals(1, files.size());
+        assertArrayEquals(cas, files.get(0).getCas());
+    }
+
+    @Test
+    public void oneBitTapeDecodesInEitherPolarityWithDisplacedEdges() throws IOException {
+        byte[] payload = new byte[600];
+        new Random(7).nextBytes(payload);
+        byte[] cas = casImage(payload);
+        boolean[] levels = levelsOf(TapeCodec.encodeWav(cas, "TEST"));
+
+        assertOneBitDecodes(levels, cas);
+        assertOneBitDecodes(inverted(levels), cas);
+        assertOneBitDecodes(withDisplacedRisingEdges(levels), cas);
+        assertOneBitDecodes(inverted(withDisplacedRisingEdges(levels)), cas);
+    }
+
+    @Test
+    public void shortLeaderRunsBetweenDataSymbolsBecomeBits() {
+        List<Double> periods = new ArrayList<Double>();
+        for (double us : new double[] {552, 490, 552, 450, 552}) {
+            periods.add(us);
+        }
+        assertEquals("00010", TapeCodec.resolveShortLeaders(new StringBuilder("0L0L0"), periods, 1.0));
+        assertEquals("0LLL0", TapeCodec.resolveShortLeaders(new StringBuilder("0LLL0"), periods, 1.0));
+        assertEquals("LLL00", TapeCodec.resolveShortLeaders(new StringBuilder("LLL00"), periods, 1.0));
+    }
+
+    @Test
+    public void speedScaleAveragesQuantizedLeaderPeriods() {
+        List<Double> periods = new ArrayList<Double>();
+        double sum = 0;
+        for (int i = 0; i < 600; i++) {
+            double us = (i % 10 < 3 ? 20 : 21) * 1e6 / 44100;
+            periods.add(us);
+            if (i < 512) {
+                sum += us;
+            }
+        }
+        assertEquals(sum / 512 / 470.0, TapeCodec.speedScale(periods), 1e-9);
+    }
+
+    /** Writes an unbuffered file whose header sector holds the name and {@code extra} more bytes, but no file header. */
+    private static byte[] shortHeaderTape(String name, int extra, byte[] payload) {
+        byte[] header = new byte[1 + name.length() + extra];
+        header[0] = (byte) name.length();
+        System.arraycopy(name.getBytes(StandardCharsets.US_ASCII), 0, header, 1, name.length());
+        List<byte[]> headerSectors = new ArrayList<byte[]>();
+        headerSectors.add(header);
+        List<byte[]> sectors = new ArrayList<byte[]>();
+        for (int off = 0; off < payload.length; off += 256) {
+            sectors.add(Arrays.copyOfRange(payload, off, Math.min(payload.length, off + 256)));
+        }
+        TapeCodec.TapeWriter writer = new TapeCodec.TapeWriter();
+        writer.leader(10240);
+        writer.period(736);
+        writer.bytes(TapeCodec.makeBlock(0xFF, 0x11, headerSectors, false, 0));
+        writer.leader(5);
+        writer.leader(5120);
+        writer.period(736);
+        writer.bytes(TapeCodec.makeBlock(0x00, 0x11, sectors, true, 0));
+        writer.leader(5);
+        return TapeCodec.wavFile(writer.toByteArray());
+    }
+
+    @Test
+    public void headerSectorWithoutFileHeaderTakesTypeAndSizeFromData() throws IOException {
+        byte[] payload = new byte[600];
+        new Random(3).nextBytes(payload);
+        for (int extra = 0; extra <= 1; extra++) {
+            List<TapeCodec.TapeFile> files = TapeCodec.decode(shortHeaderTape("DATA", extra, payload));
+
+            assertEquals(1, files.size());
+            assertEquals("DATA", files.get(0).getName());
+            assertArrayEquals(casImage(payload), files.get(0).getCas());
+        }
     }
 }
