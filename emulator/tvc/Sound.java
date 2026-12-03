@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
 import javax.sound.sampled.*;
@@ -20,6 +22,7 @@ public class Sound {
     public static final int[] BUFFER_MS_OPTIONS = {20, 50, 100, 200, 400};      // Selectable audio line buffer lengths (ms)
     public static final int DEFAULT_RATE = 22050;
     public static final int DEFAULT_BUFFER_MS = 200;                        // max. 200 ms delay on the audio playback
+    private static final Logger LOG = Logger.getLogger(Sound.class.getName());
     private static final int CPU_CLOCK = 3125000;
     private static final String PREF_MIXER_KEY = "sound_mixer";
     private static final String PREF_RATE_KEY = "sound_rate";
@@ -100,7 +103,7 @@ public class Sound {
         try {
             prefs.flush();
         } catch (BackingStoreException e) {
-            System.out.println("Can not save sound settings.");
+            LOG.warning("Can not save sound settings: " + e);
         }
     }
 
@@ -178,7 +181,7 @@ public class Sound {
             DataLine.Info info = new DataLine.Info(SourceDataLine.class, format);
 
             if (!AudioSystem.isLineSupported(info)){
-               System.out.println("Line matching " + info + " is not supported.");
+               LOG.warning("Line matching " + info + " is not supported.");
             }
             try {
                 line = (SourceDataLine) getAudioLine(info);
@@ -186,14 +189,13 @@ public class Sound {
                 line.start();
                 lineOpen = true;
             } catch (Exception e) {
-                System.out.println("Can not access audio line.");
+                LOG.warning("Can not access audio line: " + e);
                 return;
             }
 
             // Make our buffer size match audio system's buffer
             int buffsize = line.getBufferSize();
-            String log = String.format("Audio buffer size: %d", buffsize);
-            System.out.println(log);
+            LOG.info(String.format("Audio buffer size: %d", buffsize));
 
             // Chunks wait here for the writer thread. The limit keeps the extra latency near bufferMs.
             audioQueue = new ArrayBlockingQueue<byte[]>(Math.max(2, audioBuffSize / SAMPLE_BUFF_SIZE));
@@ -216,7 +218,7 @@ public class Sound {
                     }
                 }
             }
-            System.out.println("Audio mixer not found or unsupported: " + mixerName);
+            LOG.warning("Audio mixer not found or unsupported: " + mixerName);
         }
         return AudioSystem.getLine(info);
     }
@@ -330,7 +332,7 @@ public class Sound {
                 } catch (InterruptedException e) {
                     return;
                 } catch (RuntimeException e) {
-                    System.out.println("Can not write audio line.");
+                    LOG.log(Level.WARNING, "Can not write audio line.", e);
                     return;
                 }
             }
