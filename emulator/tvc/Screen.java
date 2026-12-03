@@ -275,24 +275,54 @@ public class Screen extends JPanel implements ComponentListener {
 
     public void paint(Graphics g) {
         Graphics2D g2d = (Graphics2D) g;
-        int w = getWidth(), h = getHeight();
-        g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, scalingQuality);
-        BufferedImage persist = phosphorEnabled ? getPersistBuffer(w, h) : null;
-        if (persist != null) {
-            // Blend the new frame into the buffer: out = (1-keep)*frame + keep*previous
-            Graphics2D pg = persist.createGraphics();
-            pg.setRenderingHint(RenderingHints.KEY_INTERPOLATION, scalingQuality);
-            pg.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1f - PHOSPHOR_KEEP));
-            pg.drawImage(img, 0, 0, w, h, null);
-            pg.dispose();
-            g2d.drawImage(persist, 0, 0, null);
-        } else {
-            g2d.drawImage(img, 0, 0, w, h, null);
+        g2d.setColor(Color.BLACK);
+        g2d.fillRect(0, 0, getWidth(), getHeight());
+        Rectangle bounds = getImageBounds(getWidth(), getHeight());
+        if (bounds.isEmpty()) {
+            return;
         }
-        BufferedImage overlay = getCrtOverlay(w, h);
-        if (overlay != null) {
-            g2d.drawImage(overlay, 0, 0, null);
+        int w = bounds.width, h = bounds.height;
+        Graphics2D ig = (Graphics2D) g2d.create(bounds.x, bounds.y, w, h);
+        try {
+            ig.setRenderingHint(RenderingHints.KEY_INTERPOLATION, scalingQuality);
+            BufferedImage persist = phosphorEnabled ? getPersistBuffer(w, h) : null;
+            if (persist != null) {
+                // Blend the new frame into the buffer: out = (1-keep)*frame + keep*previous
+                Graphics2D pg = persist.createGraphics();
+                pg.setRenderingHint(RenderingHints.KEY_INTERPOLATION, scalingQuality);
+                pg.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1f - PHOSPHOR_KEEP));
+                pg.drawImage(img, 0, 0, w, h, null);
+                pg.dispose();
+                ig.drawImage(persist, 0, 0, null);
+            } else {
+                ig.drawImage(img, 0, 0, w, h, null);
+            }
+            BufferedImage overlay = getCrtOverlay(w, h);
+            if (overlay != null) {
+                ig.drawImage(overlay, 0, 0, null);
+            }
+        } finally {
+            ig.dispose();
         }
+    }
+
+    /**
+     * Return the area inside the panel that the emulated image is drawn into.
+     * The image keeps the canvas aspect ratio, is scaled to fit and centred;
+     * the remaining panel area is left black.
+     *
+     * @param panelW panel width in pixels
+     * @param panelH panel height in pixels
+     * @return image rectangle relative to the panel, empty if the panel is empty
+     */
+    private Rectangle getImageBounds(int panelW, int panelH) {
+        if (panelW <= 0 || panelH <= 0) {
+            return new Rectangle();
+        }
+        double scale = Math.min((double) panelW / IMG_XRES, (double) panelH / IMG_YRES);
+        int w = (int) Math.round(IMG_XRES * scale);
+        int h = (int) Math.round(IMG_YRES * scale);
+        return new Rectangle((panelW - w) / 2, (panelH - h) / 2, w, h);
     }
 
     /**
