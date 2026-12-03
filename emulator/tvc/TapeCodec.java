@@ -3,9 +3,11 @@
  */
 package emulator.tvc;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
@@ -14,6 +16,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
 import java.util.List;
+import javax.sound.sampled.AudioFormat;
+import javax.sound.sampled.AudioInputStream;
+import javax.sound.sampled.AudioSystem;
+import javax.sound.sampled.UnsupportedAudioFileException;
 
 /**
  * Converts between TVC cassette recordings (WAV) and CAS images.
@@ -179,53 +185,80 @@ public final class TapeCodec {
     }
 
     static Wav parseWav(byte[] d) throws IOException {
-        if (d.length < 12 || !"RIFF".equals(ascii(d, 0, 4)) || !"WAVE".equals(ascii(d, 8, 4))) {
-            throw new IOException("Not a WAV file");
+        AudioInputStream in;
+        try {
+            in = AudioSystem.getAudioInputStream(new ByteArrayInputStream(withPcmTag(d)));
+        } catch (UnsupportedAudioFileException e) {
+            throw new IOException("Not a WAV file", e);
         }
-        ByteBuffer bb = ByteBuffer.wrap(d).order(ByteOrder.LITTLE_ENDIAN);
-        int format = 0;
-        int channels = 0;
-        int rate = 0;
-        int bits = 0;
-        int dataStart = -1;
-        int dataLength = 0;
-        long p = 12;
-        while (p + 8 <= d.length && dataStart < 0) {
-            String id = ascii(d, (int) p, 4);
-            long len = bb.getInt((int) p + 4) & 0xFFFFFFFFL;
-            int body = (int) p + 8;
-            if ("fmt ".equals(id)) {
-                format = bb.getShort(body) & 0xFFFF;
-                channels = bb.getShort(body + 2) & 0xFFFF;
-                rate = bb.getInt(body + 4);
-                bits = bb.getShort(body + 14) & 0xFFFF;
-            } else if ("data".equals(id)) {
-                dataStart = body;
-                dataLength = (int) Math.min(len, d.length - body);
-            }
-            p = body + len + (len & 1);
-        }
-        if (dataStart < 0 || channels == 0 || rate <= 0
-                || (format != 1 && format != 0xFFFE) || (bits != 8 && bits != 16)) {
+        AudioFormat format = in.getFormat();
+        AudioFormat.Encoding encoding = format.getEncoding();
+        int bits = format.getSampleSizeInBits();
+        int channels = format.getChannels();
+        float rate = format.getSampleRate();
+        boolean pcm = encoding == AudioFormat.Encoding.PCM_SIGNED || encoding == AudioFormat.Encoding.PCM_UNSIGNED;
+        if (!pcm || (bits != 8 && bits != 16) || channels < 1 || rate <= 0) {
             throw new IOException("Unsupported WAV format: only 8/16-bit PCM is supported");
         }
+        byte[] raw = readAll(in);
         int bytesPerSample = bits / 8;
         int frameSize = bytesPerSample * channels;
-        int frames = dataLength / frameSize;
+        int frames = raw.length / frameSize;
+        ByteBuffer bb = ByteBuffer.wrap(raw).order(format.isBigEndian() ? ByteOrder.BIG_ENDIAN : ByteOrder.LITTLE_ENDIAN);
         double[] samples = new double[frames];
         for (int i = 0; i < frames; i++) {
             double sum = 0;
             for (int c = 0; c < channels; c++) {
-                int off = dataStart + i * frameSize + c * bytesPerSample;
+                int off = i * frameSize + c * bytesPerSample;
                 if (bytesPerSample == 1) {
-                    sum += ((d[off] & 0xFF) - 128) / 128.0;
+                    int v = encoding == AudioFormat.Encoding.PCM_SIGNED ? raw[off] : (raw[off] & 0xFF) - 128;
+                    sum += v / 128.0;
                 } else {
                     sum += bb.getShort(off) / 32768.0;
                 }
             }
             samples[i] = sum / channels;
         }
-        return new Wav(rate, samples);
+        return new Wav((int) rate, samples);
+    }
+
+    /**
+     * javax.sound rejects WAVE_FORMAT_EXTENSIBLE (0xFFFE) headers. For a PCM sub-format,
+     * returns a copy with the format tag set to plain PCM (1); otherwise returns d unchanged.
+     */
+    private static byte[] withPcmTag(byte[] d) {
+        if (d.length < 12) {
+            return d;
+        }
+        ByteBuffer bb = ByteBuffer.wrap(d).order(ByteOrder.LITTLE_ENDIAN);
+        int pos = 12;
+        while (pos + 8 <= d.length) {
+            int size = bb.getInt(pos + 4);
+            if (d[pos] == 'f' && d[pos + 1] == 'm' && d[pos + 2] == 't' && d[pos + 3] == ' ') {
+                int tag = pos + 8;
+                if (tag + 26 <= d.length && bb.getShort(tag) == (short) 0xFFFE && bb.getShort(tag + 24) == 1) {
+                    byte[] copy = d.clone();
+                    ByteBuffer.wrap(copy).order(ByteOrder.LITTLE_ENDIAN).putShort(tag, (short) 1);
+                    return copy;
+                }
+                return d;
+            }
+            if (size < 0 || size > d.length) {
+                return d;
+            }
+            pos += 8 + size + (size & 1);
+        }
+        return d;
+    }
+
+    private static byte[] readAll(InputStream in) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) != -1) {
+            out.write(buf, 0, n);
+        }
+        return out.toByteArray();
     }
 
     /** Converts the recording into a symbol string: one symbol per half-period-pair (period). */

@@ -5,6 +5,9 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Random;
 
@@ -115,5 +118,24 @@ public class TapeCodecTest {
         assertEquals(TapeInput.CPU_HZ, tape.positionT(0));
         tape.seek(0, -10 * TapeInput.CPU_HZ);
         assertEquals(0, tape.positionT(0));
+    }
+
+    @Test
+    public void eightBitUnsignedWavIsCentredOnSilence() throws IOException {
+        byte[] data = {0, (byte) 128, (byte) 255, (byte) 192};
+        ByteBuffer bb = ByteBuffer.allocate(44 + data.length).order(ByteOrder.LITTLE_ENDIAN);
+        bb.put("RIFF".getBytes(StandardCharsets.US_ASCII)).putInt(36 + data.length);
+        bb.put("WAVE".getBytes(StandardCharsets.US_ASCII));
+        bb.put("fmt ".getBytes(StandardCharsets.US_ASCII)).putInt(16);
+        bb.putShort((short) 1).putShort((short) 1).putInt(8000).putInt(8000).putShort((short) 1).putShort((short) 8);
+        bb.put("data".getBytes(StandardCharsets.US_ASCII)).putInt(data.length).put(data);
+
+        double[] samples = TapeCodec.parseWav(bb.array()).samples;
+
+        assertEquals(4, samples.length);
+        assertEquals(-1.0, samples[0], 0.0);
+        assertEquals(0.0, samples[1], 0.0);
+        assertEquals(127 / 128.0, samples[2], 1e-9);
+        assertEquals(0.5, samples[3], 0.0);
     }
 }
