@@ -66,6 +66,8 @@ public final class TapeCodec {
     private static final double[] PERIOD_CENTRES = {ONE_US, LEADER_US, ZERO_US, SYNC_US};
     private static final double PERIOD_TOLERANCE = 0.12;
     private static final double HYSTERESIS = 0.3;
+    /** Shortest level run kept in 1-bit input; shorter runs are noise. Real half-periods are 150 us or more. */
+    private static final double MIN_PULSE_US = 100.0;
     /** Level assigned to a 1 bit in 1-bit PCM; 0 bits get the negative of this. */
     private static final double ONE_BIT_HIGH = 1.0;
     private static final int HEADER_LEADER_PERIODS = 10240;
@@ -89,10 +91,20 @@ public final class TapeCodec {
         FileAssembly current = null;
         for (Block block : blocks) {
             if (block.type == HEADER_BLOCK) {
+                FileAssembly next;
+                try {
+                    next = new FileAssembly(block);
+                } catch (IOException e) {
+                    if (current == null) {
+                        throw e;
+                    }
+                    // A damaged repeat of the header; the intact copy already in hand is used.
+                    continue;
+                }
                 if (current != null) {
                     files.add(current.finish());
                 }
-                current = new FileAssembly(block);
+                current = next;
             } else if (current != null) {
                 current.addData(block);
             }
@@ -218,7 +230,7 @@ public final class TapeCodec {
                 samples[i] = bb.getShort(i * 2) / 32768.0;
             }
         }
-        return new Wav((int) rate, samples);
+        return new Wav((int) rate, samples, false);
     }
 
     private static void requireMono(int channels) throws IOException {
@@ -295,7 +307,7 @@ public final class TapeCodec {
             int bit = (d[data + (k >> 3)] >> (7 - (k & 7))) & 1;
             samples[k] = bit == 1 ? ONE_BIT_HIGH : -ONE_BIT_HIGH;
         }
-        return new Wav(rate, samples);
+        return new Wav(rate, samples, true);
     }
 
     private static byte[] readAll(InputStream in) throws IOException {
@@ -311,6 +323,9 @@ public final class TapeCodec {
     /** Converts the recording into a symbol string: one symbol per half-period-pair (period). */
     private static String classifyPeriods(Wav wav) {
         boolean[] high = digitize(wav.samples);
+        if (wav.oneBit) {
+            high = debounce(high, (int) Math.ceil(MIN_PULSE_US * wav.rate / 1e6));
+        }
         StringBuilder symbols = new StringBuilder();
         int previousRise = -1;
         for (int i = 0; i < high.length; i++) {
@@ -322,6 +337,26 @@ public final class TapeCodec {
             }
         }
         return symbols.toString();
+    }
+
+    /**
+     * Ignores level changes that do not hold for minSamples samples. A level change is
+     * delayed by minSamples but every edge is delayed the same, so rise-to-rise periods are unchanged.
+     */
+    static boolean[] debounce(boolean[] raw, int minSamples) {
+        boolean[] out = new boolean[raw.length];
+        boolean state = raw.length > 0 && raw[0];
+        int pending = 0;
+        for (int i = 0; i < raw.length; i++) {
+            if (raw[i] == state) {
+                pending = 0;
+            } else if (++pending >= minSamples) {
+                state = raw[i];
+                pending = 0;
+            }
+            out[i] = state;
+        }
+        return out;
     }
 
     /** Turns analogue samples into a digital level using hysteresis around the mean. */
@@ -542,10 +577,12 @@ public final class TapeCodec {
     static final class Wav {
         final int rate;
         final double[] samples;
+        final boolean oneBit;
 
-        Wav(int rate, double[] samples) {
+        Wav(int rate, double[] samples, boolean oneBit) {
             this.rate = rate;
             this.samples = samples;
+            this.oneBit = oneBit;
         }
     }
 
