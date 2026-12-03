@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
@@ -181,5 +182,39 @@ public class TapeCodecTest {
         } catch (IOException e) {
             assertTrue(e.getMessage(), e.getMessage().startsWith("Stereo WAV files are not supported"));
         }
+    }
+
+    @Test
+    public void speedScaleFollowsStretchedLeader() {
+        List<Double> periods = new ArrayList<Double>();
+        for (int i = 0; i < 600; i++) {
+            periods.add(470.0 * 1.1);
+        }
+        for (int i = 0; i < 100; i++) {
+            periods.add(i % 2 == 0 ? 388.0 : 552.0);
+        }
+        assertEquals(1.1, TapeCodec.speedScale(periods), 0.001);
+    }
+
+    @Test
+    public void speedScaleIsNominalWithoutLeader() {
+        List<Double> periods = new ArrayList<Double>();
+        for (int i = 0; i < 1000; i++) {
+            periods.add(i % 2 == 0 ? 388.0 : 552.0);
+        }
+        assertEquals(1.0, TapeCodec.speedScale(periods), 0.0);
+    }
+
+    @Test
+    public void debounceRemovesShortGlitchesOnly() {
+        boolean[] raw = new boolean[20];
+        raw[3] = true;
+        for (int i = 10; i < 20; i++) {
+            raw[i] = true;
+        }
+        boolean[] out = TapeCodec.debounce(raw, 3);
+        assertEquals(false, out[3]);
+        assertEquals(false, out[4]);
+        assertEquals(true, out[12]);
     }
 }

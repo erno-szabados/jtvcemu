@@ -15,6 +15,7 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
+import java.util.Collections;
 import java.util.List;
 import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioInputStream;
@@ -65,6 +66,8 @@ public final class TapeCodec {
     private static final char[] PERIOD_SYMBOLS = {'1', 'L', '0', 'S'};
     private static final double[] PERIOD_CENTRES = {ONE_US, LEADER_US, ZERO_US, SYNC_US};
     private static final double PERIOD_TOLERANCE = 0.12;
+    /** Largest spread (max/min - 1) allowed in the leader run used to measure tape speed. */
+    private static final double LEADER_STABILITY = 0.06;
     private static final double HYSTERESIS = 0.3;
     /** Shortest level run kept in 1-bit input; shorter runs are noise. Real half-periods are 150 us or more. */
     private static final double MIN_PULSE_US = 100.0;
@@ -326,18 +329,53 @@ public final class TapeCodec {
         if (wav.oneBit) {
             high = debounce(high, (int) Math.ceil(MIN_PULSE_US * wav.rate / 1e6));
         }
-        StringBuilder symbols = new StringBuilder();
+        List<Double> periods = new ArrayList<Double>();
         int previousRise = -1;
         for (int i = 0; i < high.length; i++) {
             if (high[i] && (i == 0 || !high[i - 1])) {
                 if (previousRise >= 0) {
-                    symbols.append(classifyPeriod((i - previousRise) * 1e6 / wav.rate));
+                    periods.add((i - previousRise) * 1e6 / wav.rate);
                 }
                 previousRise = i;
             }
         }
+        double scale = speedScale(periods);
+        StringBuilder symbols = new StringBuilder();
+        for (double us : periods) {
+            symbols.append(classifyPeriod(us / scale));
+        }
         return symbols.toString();
     }
+
+    /**
+     * Ratio of this recording's leader period to the nominal one. The ROM measures the tape
+     * speed the same way: it averages the first run of consecutive, evenly spaced periods, so
+     * a recording played or converted at a different speed still decodes. Data bits alternate
+     * between two periods and do not form such a run.
+     */
+    static double speedScale(List<Double> periods) {
+        final int run = 512;
+        for (int start = 0; start + run <= periods.size(); start++) {
+            double lo = Double.MAX_VALUE;
+            double hi = 0;
+            boolean stable = true;
+            for (int i = start; i < start + run && stable; i++) {
+                lo = Math.min(lo, periods.get(i));
+                hi = Math.max(hi, periods.get(i));
+                stable = hi <= lo * (1 + LEADER_STABILITY);
+            }
+            if (stable) {
+                List<Double> window = new ArrayList<Double>(periods.subList(start, start + run));
+                Collections.sort(window);
+                double median = window.get(run / 2);
+                if (median >= 0.6 * LEADER_US && median <= 1.6 * LEADER_US) {
+                    return median / LEADER_US;
+                }
+            }
+        }
+        return 1.0;
+    }
+
 
     /**
      * Ignores level changes that do not hold for minSamples samples. A level change is
