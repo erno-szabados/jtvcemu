@@ -92,15 +92,15 @@ curl -L -o lib/hamcrest-core-1.3.jar https://repo1.maven.org/maven2/org/hamcrest
 curl -L -o lib/zexdoc.com https://raw.githubusercontent.com/agn453/ZEXALL/master/zexdoc.com
 ```
 
-`zexdoc.com` is GPL-licensed, so it is kept out of the repository. Then run:
+`zexdoc.com` is GPL-licensed, so it is kept out of the repository. `ant test` runs the quick unit tests (MC6845Test, TapeCodecTest). The slow Z80 ZEXDOC run is separate:
 
 ```sh
-ant test
+ant test-z80
 ```
 
 The run takes a few minutes and prints one line per ZEXDOC group. To use a different binary, pass `-Dzexdoc.com=/path/to/zexdoc.com`.
 
-Known gap: the emulator does not implement all undocumented DD/FD-prefixed instructions (mainly ALU operations on B/C/D/E/A with IX/IY). ZEXDOC does not exercise them, so `ant test` passes without covering them. Programs that use these opcodes will halt the emulator.
+Known gap: the emulator does not implement all undocumented DD/FD-prefixed instructions (mainly ALU operations on B/C/D/E/A with IX/IY). ZEXDOC does not exercise them, so `ant test-z80` passes without covering them. Programs that use these opcodes will halt the emulator.
 
 ## Status
 

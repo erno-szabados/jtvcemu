@@ -38,8 +38,18 @@
   <target name="test" depends="test-compile">
     <java classname="org.junit.runner.JUnitCore" fork="true" failonerror="true" dir="${basedir}">
       <arg value="emulator.tvc.MC6845Test"/>
-      <arg value="emulator.tvc.Z80ExerciserTest"/>
       <arg value="emulator.tvc.TapeCodecTest"/>
+      <classpath>
+        <pathelement location="${build}"/>
+        <pathelement location="${test.build}"/>
+        <pathelement location="${junit.jar}"/>
+        <pathelement location="${hamcrest.jar}"/>
+      </classpath>
+    </java>
+  </target>
+  <target name="test-z80" depends="test-compile" description="Runs the slow Z80 ZEXDOC exerciser (needs lib/zexdoc.com)">
+    <java classname="org.junit.runner.JUnitCore" fork="true" failonerror="true" dir="${basedir}">
+      <arg value="emulator.tvc.Z80ExerciserTest"/>
       <sysproperty key="zexdoc.com" file="${zexdoc.com}"/>
       <classpath>
         <pathelement location="${build}"/>
