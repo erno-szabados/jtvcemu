@@ -31,11 +31,7 @@ Build and test
 - `ant` compiles into build/ (default target). `ant dist` writes dist/tvc.jar with the ROM
   files included. `ant run` builds and starts the emulator. `ant tapecodec` writes
   dist/tapecodec.jar. `ant clean` removes build/ and dist/.
-- `ant deb` builds a trimmed Debian package (dist/jtvc_<version>_amd64.deb) with jpackage:
-  only the jar is packaged, the bundled runtime is jlinked down to java.desktop, and the
-  desktop entry from packaging/jtvc.desktop plus jtvc.png (installed into the hicolor icon
-  theme) and a /usr/bin/jtvc symlink are added by post-processing the .deb with dpkg-deb.
-  Override app.version, deb.maintainer etc. with -D. Needs jpackage and dpkg-deb.
+- `ant deb` builds a trimmed Debian package (dist/jtvc_<version>_amd64.deb) with jpackage.  
 - Sources are UTF-8 and compiled with encoding UTF-8 (build.xml). Keep Java files in UTF-8 when editing or adding files.
 - UI text comes from emulator/tvc/messages.properties (English) and messages_hu.properties, read through emulator/tvc/Messages.java. Add new strings to both files with the same key; MessagesTest fails if the key sets differ. The language is -Dtvc.lang if set, else the choice saved by the File > Language menu (java.util.prefs), else the JVM default locale. A menu change applies after restart. Keep the .properties files UTF-8 (Java 9+ reads them as UTF-8). Do not use single apostrophes in values, because Messages.format uses MessageFormat. build.xml copies the bundles into build/.
 - `ant test` compiles test/ with release 8 and runs emulator.tvc.MC6845Test,

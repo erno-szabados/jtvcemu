@@ -104,32 +104,21 @@
       <arg value="--main-jar"/><arg value="tvc.jar"/>
       <arg value="--main-class"/><arg value="emulator.tvc.Main"/>
       <arg value="--linux-deb-maintainer"/><arg value="${deb.maintainer}"/>
-      <arg value="--linux-app-category"/><arg value="games"/>
-      <!-- trim the bundled runtime: the app only needs Swing/AWT/sound -->
-      <arg value="--add-modules"/><arg value="java.desktop"/>
+      <arg value="--linux-menu-group"/><arg value="Game"/>
+      <!-- trim the bundled runtime: the app needs Swing/AWT/sound (java.desktop)
+           and java.util.logging (java.logging); java.desktop does not pull
+           in java.logging, so list both -->
+      <arg value="--add-modules"/><arg value="java.desktop,java.logging"/>
       <arg value="--jlink-options"/><arg value="--strip-native-commands --strip-debug --no-man-pages --no-header-files --compress=zip-9"/>
       <arg value="--dest"/><arg value="${dist}"/>
     </exec>
     <pathconvert property="deb.file" setonempty="false">
       <fileset dir="${dist}" includes="${app.name}_*.deb"/>
     </pathconvert>
-    <!-- swap the generated desktop entry for the one in packaging/ -->
-    <exec executable="dpkg-deb" failonerror="true">
-      <arg value="-R"/><arg value="${deb.file}"/><arg value="${pkg.root}"/>
-    </exec>
-    <copy file="packaging/jtvc.desktop" todir="${pkg.root}/usr/share/applications" overwrite="true"/>
     <!-- jpackage only ships the icon inside /opt/jtvc/lib; put it where the
          desktop entry (Icon=jtvc) can find it -->
     <mkdir dir="${pkg.root}/usr/share/icons/hicolor/64x64/apps"/>
     <copy file="jtvc.png" tofile="${pkg.root}/usr/share/icons/hicolor/64x64/apps/jtvc.png"/>
-    <!-- the launcher is not on PATH; symlink it so Exec=jtvc works -->
-    <mkdir dir="${pkg.root}/usr/bin"/>
-    <exec executable="ln" failonerror="true">
-      <arg value="-s"/><arg value="/opt/${app.name}/bin/${app.name}"/><arg value="${pkg.root}/usr/bin/${app.name}"/>
-    </exec>
-    <exec executable="dpkg-deb" failonerror="true">
-      <arg value="--root-owner-group"/><arg value="--build"/><arg value="${pkg.root}"/><arg value="${dist}"/>
-    </exec>
     <delete dir="${pkg.dir}"/>
     <delete dir="${pkg.root}"/>
   </target>
