@@ -2,6 +2,8 @@
 
 **jtvcemu** is an emulator for the Videoton TV-Computer (TVC), a Hungarian home computer from the 1980s.
 
+![Screenshot](docs/screenshot.png)
+
 ## Features
 
 - Emulates the core TVC hardware
