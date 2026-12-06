@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=JTVC
+GenericName=TVC Emulator
+Comment=Emulator for the Videoton TV Computer (TVC)
+Exec=jtvc
+Icon=jtvc
+Terminal=false
+Categories=Games;Emulators;
+Keywords=tvc;videoton;emulator;
+StartupNotify=true

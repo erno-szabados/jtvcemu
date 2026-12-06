@@ -9,6 +9,12 @@
   <property name="junit.jar" location="${lib}/junit-4.13.2.jar"/>
   <property name="hamcrest.jar" location="${lib}/hamcrest-core-1.3.jar"/>
   <property name="zexdoc.com" location="${lib}/zexdoc.com"/>
+  <property name="app.name" value="jtvc"/>
+  <property name="app.version" value="0.4"/>
+  <property name="app.vendor" value="jtvcemu"/>
+  <property name="deb.maintainer" value="erno.szabados@windowslive.com"/>
+  <property name="pkg.dir" location="${dist}/pkg"/>
+  <property name="pkg.root" location="${dist}/pkgroot"/>
   <target name="init">
     <mkdir dir="${build}"/>
   </target>
@@ -65,7 +71,7 @@
   </target>
   <target name="dist" depends="compile">
     <mkdir dir="${dist}"/>
-    <jar destfile="${dist}/tvc.jar" basedir="${build}">
+    <jar destfile="${dist}/tvc.jar" basedir="${build}" excludes="test/**">
       <manifest>
         <attribute name="Main-Class" value="emulator.tvc.Main"/>
         <attribute name="Class-Path" value="."/>
@@ -80,6 +86,52 @@
         <attribute name="Main-Class" value="emulator.tvc.TapeCodec"/>
       </manifest>
     </jar>
+  </target>
+  <target name="deb" depends="dist" description="Builds a trimmed Debian package with jpackage (needs jpackage and dpkg-deb)">
+    <delete dir="${pkg.dir}"/>
+    <delete dir="${pkg.root}"/>
+    <mkdir dir="${pkg.dir}"/>
+    <!-- trim: package only the jar, no sources, docs or tests -->
+    <copy file="${dist}/tvc.jar" tofile="${pkg.dir}/tvc.jar"/>
+    <exec executable="jpackage" failonerror="true">
+      <arg value="--type"/><arg value="deb"/>
+      <arg value="--name"/><arg value="${app.name}"/>
+      <arg value="--app-version"/><arg value="${app.version}"/>
+      <arg value="--vendor"/><arg value="${app.vendor}"/>
+      <arg value="--description"/><arg value="Emulator for the Videoton TV Computer"/>
+      <arg value="--icon"/><arg value="jtvc.png"/>
+      <arg value="--input"/><arg value="${pkg.dir}"/>
+      <arg value="--main-jar"/><arg value="tvc.jar"/>
+      <arg value="--main-class"/><arg value="emulator.tvc.Main"/>
+      <arg value="--linux-deb-maintainer"/><arg value="${deb.maintainer}"/>
+      <arg value="--linux-app-category"/><arg value="games"/>
+      <!-- trim the bundled runtime: the app only needs Swing/AWT/sound -->
+      <arg value="--add-modules"/><arg value="java.desktop"/>
+      <arg value="--jlink-options"/><arg value="--strip-native-commands --strip-debug --no-man-pages --no-header-files --compress=zip-9"/>
+      <arg value="--dest"/><arg value="${dist}"/>
+    </exec>
+    <pathconvert property="deb.file" setonempty="false">
+      <fileset dir="${dist}" includes="${app.name}_*.deb"/>
+    </pathconvert>
+    <!-- swap the generated desktop entry for the one in packaging/ -->
+    <exec executable="dpkg-deb" failonerror="true">
+      <arg value="-R"/><arg value="${deb.file}"/><arg value="${pkg.root}"/>
+    </exec>
+    <copy file="packaging/jtvc.desktop" todir="${pkg.root}/usr/share/applications" overwrite="true"/>
+    <!-- jpackage only ships the icon inside /opt/jtvc/lib; put it where the
+         desktop entry (Icon=jtvc) can find it -->
+    <mkdir dir="${pkg.root}/usr/share/icons/hicolor/64x64/apps"/>
+    <copy file="jtvc.png" tofile="${pkg.root}/usr/share/icons/hicolor/64x64/apps/jtvc.png"/>
+    <!-- the launcher is not on PATH; symlink it so Exec=jtvc works -->
+    <mkdir dir="${pkg.root}/usr/bin"/>
+    <exec executable="ln" failonerror="true">
+      <arg value="-s"/><arg value="/opt/${app.name}/bin/${app.name}"/><arg value="${pkg.root}/usr/bin/${app.name}"/>
+    </exec>
+    <exec executable="dpkg-deb" failonerror="true">
+      <arg value="--root-owner-group"/><arg value="--build"/><arg value="${pkg.root}"/><arg value="${dist}"/>
+    </exec>
+    <delete dir="${pkg.dir}"/>
+    <delete dir="${pkg.root}"/>
   </target>
   <target name="clean">
     <delete dir="${build}"/>
